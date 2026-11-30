@@ -1,5 +1,6 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application/caso-de-uso';
+import { TriajeNoEncontrado } from '../../domain/errores';
 import { TRIAJE_REPOSITORY, type TriajeRepository } from '../../domain/triaje.repository';
 import { aTriajeDto, type TriajeDto } from '../triaje.dto';
 import type { AtenderTriajeCommand } from './atender-triaje.command';
@@ -11,7 +12,7 @@ export class AtenderTriajeHandler implements CasoDeUso<AtenderTriajeCommand, Tri
   async ejecutar(command: AtenderTriajeCommand): Promise<TriajeDto> {
     const triaje = await this.triajes.buscarPorId(command.triajeId);
     if (!triaje) {
-      throw new NotFoundException(`Triaje ${command.triajeId} no encontrado`);
+      throw new TriajeNoEncontrado(command.triajeId);
     }
 
     triaje.marcarAtendido();

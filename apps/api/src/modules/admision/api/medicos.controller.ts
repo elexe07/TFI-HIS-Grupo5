@@ -18,7 +18,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { PERMISOS, RequierePermiso } from '../../iam/public';
+import {
+  PERMISOS,
+  RequierePermiso,
+  UsuarioActual,
+  type UsuarioAutenticado,
+} from '../../iam/public';
 import type { AgendaDto } from '../application/agenda.dto';
 import { DefinirAgendaCommand } from '../application/definir-agenda/definir-agenda.command';
 import { DefinirAgendaHandler } from '../application/definir-agenda/definir-agenda.handler';
@@ -73,11 +78,16 @@ export class MedicosController {
   configurarAgenda(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DefinirAgendaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<AgendaDto> {
     return this.definirAgenda.ejecutar(
       new DefinirAgendaCommand({
         medicoId: id,
         franjas: dto.franjas,
+        solicitante: {
+          usuarioId: usuario.id,
+          esMedico: usuario.rol === 'MEDICO',
+        },
       }),
     );
   }

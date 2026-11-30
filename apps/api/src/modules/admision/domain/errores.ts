@@ -126,3 +126,21 @@ export class TurnoNoPerteneceAlPaciente extends Prohibido {
     );
   }
 }
+
+export class AgendaAjena extends Prohibido {
+  constructor() {
+    super('Solo podés configurar tu propia agenda médica', 'AGENDA_AJENA');
+  }
+}
+
+export class UsuarioIamInvalido extends ErrorDeValidacion {
+  constructor(mensaje: string) {
+    super(mensaje, 'USUARIO_IAM_INVALIDO');
+  }
+}
+
+export class MedicoUsuarioYaVinculado extends Conflicto {
+  constructor() {
+    super('Ese usuario ya está vinculado a otro médico', 'MEDICO_USUARIO_YA_VINCULADO');
+  }
+}

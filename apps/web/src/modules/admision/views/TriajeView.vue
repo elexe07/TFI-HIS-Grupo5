@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { Button, Input, Card, Table, Select, Modal, Badge } from '@/shared/components/ui';
 import type { TableColumn } from '@/shared/components/ui/Table.types';
@@ -11,6 +12,7 @@ import type {
 } from '@/modules/admision/admision.types';
 
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 
 const searchDocumento = ref('');
@@ -146,6 +148,7 @@ onMounted(() => {
         </p>
       </div>
       <Button
+        v-if="authStore.tienePermiso('triaje:registrar')"
         variant="primary"
         @click="abrirModalNuevo"
         :disabled="admisionStore.pacientes.length === 0"
@@ -214,6 +217,7 @@ onMounted(() => {
         </template>
         <template #cell-actions="{ row }">
           <Button
+            v-if="authStore.tienePermiso('triaje:registrar')"
             size="sm"
             variant="primary"
             :loading="atendiendoId === row.id"

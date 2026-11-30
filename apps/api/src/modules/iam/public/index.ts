@@ -14,4 +14,5 @@ export { Publico } from '../api/decorators/publico.decorator';
 export { RequierePermiso } from '../api/decorators/requiere-permiso.decorator';
 export { UsuarioActual } from '../api/decorators/usuario-actual.decorator';
 export type { UsuarioAutenticado } from '../application/ports/tokens';
+export { ConsultorUsuarioIam } from '../application/consultor-usuario-iam';
 export { esNombreRol, type NombreRol, PERMISOS, type Permiso, ROLES } from '../domain/permisos';

@@ -1,8 +1,10 @@
-import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { TOKENS, type Tokens, type UsuarioAutenticado } from '../../application/ports/tokens';
+import { aUsuarioAutenticado } from '../../application/usuario.dto';
 import { PermisoFaltante, TokenInvalido } from '../../domain/errores';
 import type { Permiso } from '../../domain/permisos';
+import { USUARIO_REPOSITORY, type UsuarioRepository } from '../../domain/usuario.repository';
 import { ES_PUBLICO } from '../decorators/publico.decorator';
 import { PERMISO_REQUERIDO } from '../decorators/requiere-permiso.decorator';
 import type { RequestConUsuario } from '../request-con-usuario';
@@ -19,6 +21,7 @@ export class PermisosGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(TOKENS) private readonly tokens: Tokens,
+    @Optional() @Inject(USUARIO_REPOSITORY) private readonly usuarios?: UsuarioRepository,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -43,6 +46,11 @@ export class PermisosGuard implements CanActivate {
     if (esquema !== 'Bearer' || !token) throw new TokenInvalido();
     const usuario = await this.tokens.verificar(token);
     if (!usuario) throw new TokenInvalido();
+    if (this.usuarios) {
+      const actual = await this.usuarios.buscarPorId(usuario.id);
+      if (!actual || !actual.puedeIniciarSesion) throw new TokenInvalido();
+      return aUsuarioAutenticado(actual);
+    }
     return usuario;
   }
 

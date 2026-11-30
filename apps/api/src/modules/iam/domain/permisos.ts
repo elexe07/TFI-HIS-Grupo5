@@ -44,7 +44,6 @@ export const MATRIZ_PERMISOS: Readonly<Record<NombreRol, readonly Permiso[]>> = 
     P.USUARIOS_GESTIONAR,
     P.PACIENTES_REGISTRAR,
     P.PACIENTES_LEER,
-    P.TRIAJE_REGISTRAR,
     P.AGENDA_DEFINIR,
     P.TURNOS_RESERVAR,
     P.TURNOS_CANCELAR,
@@ -84,7 +83,6 @@ export const MATRIZ_PERMISOS: Readonly<Record<NombreRol, readonly Permiso[]>> = 
   RECEPCIONISTA: [
     P.PACIENTES_REGISTRAR,
     P.PACIENTES_LEER,
-    P.TRIAJE_REGISTRAR,
     P.TURNOS_RESERVAR,
     P.TURNOS_CANCELAR,
     P.GUARDIA_LEER,

@@ -92,6 +92,11 @@ export class Triaje extends AggregateRoot {
   }
 
   marcarAtendido(): void {
+    if (this.props.estado !== EstadoTriaje.EN_ESPERA) {
+      throw new DatosDeTriajeInvalidos(
+        `Solo se pueden atender triajes en estado EN_ESPERA (estado actual: ${this.props.estado})`,
+      );
+    }
     this.props.estado = EstadoTriaje.ATENDIDO;
   }
 

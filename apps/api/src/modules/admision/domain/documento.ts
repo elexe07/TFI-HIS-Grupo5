@@ -21,7 +21,10 @@ export class Documento extends ValueObject<DocumentoProps> {
     if (!tipo || !Object.values(TipoDocumento).includes(tipo)) {
       throw new DocumentoInvalido('El tipo de documento es requerido y debe ser válido');
     }
-    const limpio = numero?.trim() ?? '';
+    let limpio = (numero?.trim() ?? '').toUpperCase();
+    if (tipo === TipoDocumento.DNI) {
+      limpio = limpio.replace(/[.\-\s]/g, '');
+    }
     if (limpio.length === 0) {
       throw new DocumentoInvalido('El número de documento no puede estar vacío');
     }

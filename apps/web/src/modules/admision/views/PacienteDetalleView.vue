@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed, watch } from 'vue';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { useRouter, useRoute } from 'vue-router';
 import { Card } from '@/shared/components/ui';
@@ -9,6 +10,7 @@ import { Badge } from '@/shared/components/ui';
 import type { PacienteDTO } from '@/modules/admision/admision.types';
 
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 const router = useRouter();
 const route = useRoute();
@@ -88,7 +90,11 @@ watch(
             </svg>
             Volver
           </Button>
-          <Button variant="primary" @click="editarPaciente">
+          <Button
+            v-if="authStore.tienePermiso('pacientes:registrar')"
+            variant="primary"
+            @click="editarPaciente"
+          >
             <svg
               width="18"
               height="18"

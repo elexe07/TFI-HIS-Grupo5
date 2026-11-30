@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -58,7 +58,7 @@ export class TriajesController {
   @ApiOkResponse({ description: 'Triaje marcado como atendido' })
   @ApiNotFoundResponse({ description: 'Triaje no encontrado' })
   atender(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<TriajeDto> {
     return this.atenderTriaje.ejecutar(new AtenderTriajeCommand(id, usuario.id));

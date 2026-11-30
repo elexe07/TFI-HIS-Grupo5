@@ -5,6 +5,7 @@ import { AGENDA_REPOSITORY, type AgendaRepository } from '../../domain/agenda.re
 import {
   FranjaOcupada,
   MedicoNoEncontrado,
+  PacienteAjeno,
   PacienteNoEncontrado,
   TurnoFueraDeAgenda,
 } from '../../domain/errores';
@@ -40,6 +41,13 @@ export class ReservarTurnoHandler implements CasoDeUso<ReservarTurnoCommand, Tur
   async ejecutar(command: ReservarTurnoCommand): Promise<TurnoDto> {
     const paciente = await this.pacientes.buscarPorId(command.pacienteId);
     if (!paciente) throw new PacienteNoEncontrado(command.pacienteId);
+
+    if (
+      command.solicitante?.esPaciente &&
+      paciente.usuarioId !== command.solicitante.usuarioId
+    ) {
+      throw new PacienteAjeno();
+    }
 
     const medico = await this.medicos.buscarPorId(command.medicoId);
     if (!medico) throw new MedicoNoEncontrado(command.medicoId);

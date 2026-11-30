@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { Button, Input, Card, Table, Select, Modal, Badge } from '@/shared/components/ui';
 import type { TableColumn } from '@/shared/components/ui/Table.types';
@@ -14,6 +15,7 @@ import type {
 } from '@/modules/admision/admision.types';
 
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 
 // Devuelve la fecha local en formato YYYY-MM-DD (evita el bug UTC donde
@@ -100,12 +102,16 @@ const columns: TableColumn<TurnoDTO>[] = [
   { key: 'actions', label: 'Acciones', width: '120px' },
 ];
 
-const profesionalesOptions = computed(() =>
-  (admisionStore.medicos as MedicoDTO[]).map((p) => ({
+const profesionalesOptions = computed(() => {
+  const medicos = admisionStore.medicos as MedicoDTO[];
+  const filtrados = authStore.esMedico
+    ? medicos.filter((m) => m.usuarioId === authStore.usuario?.id)
+    : medicos;
+  return filtrados.map((p) => ({
     value: p.id,
     label: `Dr. ${p.apellido}, ${p.nombre} (${p.especialidad})`,
-  })),
-);
+  }));
+});
 
 const pacientesOptions = computed(() =>
   (admisionStore.pacientes as PacienteDTO[]).map((p) => ({
@@ -145,6 +151,14 @@ watch([profesionalId, fechaSeleccionada], () => {
 onMounted(async () => {
   if (admisionStore.medicos.length === 0) {
     await admisionStore.cargarMedicos();
+  }
+  if (authStore.esMedico && !profesionalId.value) {
+    const propio = (admisionStore.medicos as MedicoDTO[]).find(
+      (m) => m.usuarioId === authStore.usuario?.id,
+    );
+    if (propio) {
+      profesionalId.value = propio.id;
+    }
   }
   if (admisionStore.pacientes.length === 0) {
     await admisionStore.cargarPacientes({});
@@ -346,6 +360,7 @@ function formatDateForDisplay(dateStr: string | undefined): string {
           <div class="card-header-flex">
             <h3>Turnos del Día ({{ formatDateForDisplay(fechaSeleccionada) }})</h3>
             <Button
+              v-if="authStore.tienePermiso('turnos:reservar')"
               variant="primary"
               size="sm"
               @click="() => abrirModalTurno()"
@@ -382,7 +397,7 @@ function formatDateForDisplay(dateStr: string | undefined): string {
           <template #cell-actions="{ row }">
             <div class="action-buttons">
               <Button
-                v-if="row.estado === 'RESERVADO'"
+                v-if="row.estado === 'RESERVADO' && authStore.tienePermiso('turnos:cancelar')"
                 size="sm"
                 variant="ghost"
                 class="danger"

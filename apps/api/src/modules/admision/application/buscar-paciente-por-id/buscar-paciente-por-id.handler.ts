@@ -13,13 +13,18 @@ export class BuscarPacientePorIdHandler implements CasoDeUso<
   constructor(@Inject(PACIENTE_REPOSITORY) private readonly pacientes: PacienteRepository) {}
 
   async ejecutar(query: BuscarPacientePorIdQuery): Promise<PacienteDto> {
+    const { solicitante } = query;
+    if (solicitante?.esPaciente) {
+      const propio = await this.pacientes.buscarPorUsuarioId(solicitante.usuarioId);
+      if (!propio || propio.id !== query.id) {
+        throw new PacienteAjeno();
+      }
+      return aPacienteDto(propio);
+    }
+
     const paciente = await this.pacientes.buscarPorId(query.id);
     if (!paciente) {
       throw new PacienteNoEncontrado(query.id);
-    }
-    const { solicitante } = query;
-    if (solicitante?.esPaciente && paciente.usuarioId !== solicitante.usuarioId) {
-      throw new PacienteAjeno();
     }
     return aPacienteDto(paciente);
   }

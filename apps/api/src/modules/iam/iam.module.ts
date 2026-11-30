@@ -7,6 +7,7 @@ import { AuthController } from './api/auth.controller';
 import { PermisosGuard } from './api/guards/permisos.guard';
 import { UsuariosController } from './api/usuarios.controller';
 import { AsignarRolHandler } from './application/asignar-rol/asignar-rol.handler';
+import { ConsultorUsuarioIam } from './application/consultor-usuario-iam';
 import { IniciarSesionHandler } from './application/iniciar-sesion/iniciar-sesion.handler';
 import { ListarUsuariosHandler } from './application/listar-usuarios/listar-usuarios.handler';
 import { TOKENS } from './application/ports/tokens';
@@ -42,6 +43,7 @@ import { UsuarioRepositoryPrisma } from './infrastructure/usuario.repository.pri
     IniciarSesionHandler,
     AsignarRolHandler,
     ListarUsuariosHandler,
+    ConsultorUsuarioIam,
     // guard global de autenticación + permisos
     { provide: APP_GUARD, useClass: PermisosGuard },
     // puertos → adaptadores
@@ -50,5 +52,6 @@ import { UsuarioRepositoryPrisma } from './infrastructure/usuario.repository.pri
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKENS, useClass: JwtTokens },
   ],
+  exports: [ConsultorUsuarioIam],
 })
 export class IamModule {}

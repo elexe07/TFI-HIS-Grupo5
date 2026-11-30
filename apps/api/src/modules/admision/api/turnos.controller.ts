@@ -67,6 +67,7 @@ export class TurnosController {
         fin: dto.fin,
         motivoConsulta: dto.motivoConsulta,
         creadoPor: usuario.id,
+        solicitante: solicitanteDe(usuario),
       }),
     );
   }

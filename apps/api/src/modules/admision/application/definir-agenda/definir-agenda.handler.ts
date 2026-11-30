@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
 import { AgendaMedico } from '../../domain/agenda';
 import { AGENDA_REPOSITORY, type AgendaRepository } from '../../domain/agenda.repository';
-import { MedicoNoEncontrado } from '../../domain/errores';
+import { AgendaAjena, MedicoNoEncontrado } from '../../domain/errores';
 import { MEDICO_REPOSITORY, type MedicoRepository } from '../../domain/medico.repository';
 import { aAgendaDto, type AgendaDto } from '../agenda.dto';
 import type { DefinirAgendaCommand } from './definir-agenda.command';
@@ -19,6 +19,10 @@ export class DefinirAgendaHandler implements CasoDeUso<DefinirAgendaCommand, Age
     const medico = await this.medicos.buscarPorId(command.medicoId);
     if (!medico) {
       throw new MedicoNoEncontrado(command.medicoId);
+    }
+
+    if (command.solicitante?.esMedico && medico.usuarioId !== command.solicitante.usuarioId) {
+      throw new AgendaAjena();
     }
 
     const agenda = AgendaMedico.crear(command.medicoId, command.franjas);

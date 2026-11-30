@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, Turno as TurnoPrisma } from '@prisma/client';
+import { Prisma, type Turno as TurnoPrisma } from '@prisma/client';
 import { PrismaService } from '../../../building-blocks/infrastructure/prisma/prisma.service';
+import { FranjaOcupada } from '../domain/errores';
 import { EstadoTurno } from '../domain/tipos';
 import { Turno } from '../domain/turno';
 import type { FiltrosListarTurnos, TurnoRepository } from '../domain/turno.repository';
@@ -36,11 +37,37 @@ export class TurnoRepositoryPrisma implements TurnoRepository {
       creadoPor: turno.creadoPor,
     };
 
-    await this.prisma.turno.upsert({
-      where: { id: turno.id },
-      create: { id: turno.id, createdAt: turno.createdAt, updatedAt: turno.updatedAt, ...datos },
-      update: { ...datos, updatedAt: turno.updatedAt },
-    });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (turno.estado === EstadoTurno.RESERVADO) {
+          // Serializa reservas concurrentes para el mismo médico y evita race conditions (TOCTOU)
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${turno.medicoId}))`;
+          const superpuesto = await tx.turno.findFirst({
+            where: {
+              medicoId: turno.medicoId,
+              estado: EstadoTurno.RESERVADO,
+              inicio: { lt: turno.fin },
+              fin: { gt: turno.inicio },
+              id: { not: turno.id },
+            },
+          });
+          if (superpuesto) {
+            throw new FranjaOcupada();
+          }
+        }
+
+        await tx.turno.upsert({
+          where: { id: turno.id },
+          create: { id: turno.id, createdAt: turno.createdAt, updatedAt: turno.updatedAt, ...datos },
+          update: { ...datos, updatedAt: turno.updatedAt },
+        });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new FranjaOcupada();
+      }
+      throw error;
+    }
   }
 
   async buscarPorId(id: string): Promise<Turno | null> {

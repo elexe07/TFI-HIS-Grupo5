@@ -1,3 +1,5 @@
+import type { Solicitante } from '../../../../building-blocks/application';
+
 export interface ReservarTurnoDatos {
   pacienteId: string;
   medicoId: string;
@@ -5,6 +7,7 @@ export interface ReservarTurnoDatos {
   fin?: string; // Optional, ISO DateTime (if omitted, calculated from agenda duration)
   motivoConsulta?: string | null;
   creadoPor: string;
+  solicitante?: Solicitante;
 }
 
 export class ReservarTurnoCommand {
@@ -14,6 +17,7 @@ export class ReservarTurnoCommand {
   readonly fin?: Date;
   readonly motivoConsulta: string | null;
   readonly creadoPor: string;
+  readonly solicitante?: Solicitante;
 
   constructor(datos: ReservarTurnoDatos) {
     this.pacienteId = datos.pacienteId;
@@ -22,5 +26,6 @@ export class ReservarTurnoCommand {
     this.fin = datos.fin ? new Date(datos.fin) : undefined;
     this.motivoConsulta = datos.motivoConsulta ?? null;
     this.creadoPor = datos.creadoPor;
+    this.solicitante = datos.solicitante;
   }
 }

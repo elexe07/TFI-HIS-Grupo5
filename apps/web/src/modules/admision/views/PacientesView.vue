@@ -2,12 +2,14 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { Button, Input, Card, Table, Badge } from '@/shared/components/ui';
 import type { TableColumn } from '@/shared/components/ui/Table.types';
 import type { PacienteDTO } from '@/modules/admision/admision.types';
 
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 const router = useRouter();
 
@@ -85,7 +87,11 @@ onMounted(() => {
         <h2>Pacientes</h2>
         <p class="view-subtitle">Registro y búsqueda de pacientes</p>
       </div>
-      <Button variant="primary" @click="nuevoPaciente">
+      <Button
+        v-if="authStore.tienePermiso('pacientes:registrar')"
+        variant="primary"
+        @click="nuevoPaciente"
+      >
         <svg
           width="18"
           height="18"
@@ -142,7 +148,7 @@ onMounted(() => {
           <Badge :variant="getDocVariant(value as string)" size="sm">{{ value }}</Badge>
         </template>
         <template #cell-actions="{ row }">
-          <div class="action-buttons">
+          <div v-if="authStore.tienePermiso('pacientes:registrar')" class="action-buttons">
             <Button
               size="sm"
               variant="ghost"

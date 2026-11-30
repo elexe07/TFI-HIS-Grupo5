@@ -57,4 +57,33 @@ describe('ValidarCoberturaHandler', () => {
     expect(res.porcentajeCobertura).toBe(0);
     expect(res.motivoRechazo).toBeDefined();
   });
+
+  it('debería lanzar error si la cuenta indicada no pertenece al paciente', async () => {
+    const cuenta = Cuenta.abrir({
+      pacienteId: 'pac-otro',
+      tipo: TipoCuenta.CONSULTA,
+      referenciaId: 'ref-1',
+    });
+    await cuentaRepo.guardar(cuenta);
+
+    await expect(
+      handler.ejecutar({
+        pacienteId: 'pac-1',
+        codigoObraSocial: 'OSDE',
+        numeroAfiliado: '123456789',
+        cuentaId: cuenta.id,
+      }),
+    ).rejects.toThrow('La cuenta no pertenece al paciente indicado');
+  });
+
+  it('debería lanzar error si la cuenta indicada no existe', async () => {
+    await expect(
+      handler.ejecutar({
+        pacienteId: 'pac-1',
+        codigoObraSocial: 'OSDE',
+        numeroAfiliado: '123456789',
+        cuentaId: '00000000-0000-0000-0000-000000000999',
+      }),
+    ).rejects.toThrow();
+  });
 });

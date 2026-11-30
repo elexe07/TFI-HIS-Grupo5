@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
+import { FechaInicioInvalida, LimiteIndicacionesExcedido } from '../../domain/errores';
 import { Indicacion } from '../../domain/indicacion';
 import {
   INDICACION_REPOSITORY,
@@ -9,6 +10,8 @@ import {
   GenerarIndicacionesCommand,
   type GenerarIndicacionesResultado,
 } from './generar-indicaciones.command';
+
+const MAX_INDICACIONES_POR_GENERACION = 500;
 
 @Injectable()
 export class GenerarIndicacionesHandler implements CasoDeUso<
@@ -21,11 +24,19 @@ export class GenerarIndicacionesHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(command: GenerarIndicacionesCommand): Promise<GenerarIndicacionesResultado> {
+    if (Number.isNaN(command.inicioEn.getTime())) {
+      throw new FechaInicioInvalida();
+    }
+
     if (command.frecuenciaHoras <= 0 || command.duracionDias <= 0) {
       return { prescripcionId: command.prescripcionId, generadas: 0, omitidasPorExistentes: 0 };
     }
 
     const cantidadTotal = Math.floor((24 / command.frecuenciaHoras) * command.duracionDias);
+    if (cantidadTotal > MAX_INDICACIONES_POR_GENERACION) {
+      throw new LimiteIndicacionesExcedido(MAX_INDICACIONES_POR_GENERACION);
+    }
+
     const { nuevas, omitidas } = await this.construirIndicaciones(command, cantidadTotal);
 
     if (nuevas.length > 0) {

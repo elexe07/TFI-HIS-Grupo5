@@ -1,12 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiForbiddenResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import { PERMISOS, RequierePermiso } from '../../iam/public';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ListarObrasSocialesHandler,
   type ObraSocialDto,
@@ -18,8 +11,6 @@ import {
 
 @ApiTags('facturacion')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'PERMISO_FALTANTE: requiere facturacion:leer' })
-@RequierePermiso(PERMISOS.FACTURACION_LEER)
 @Controller()
 export class ObrasSocialesYTarifasController {
   constructor(

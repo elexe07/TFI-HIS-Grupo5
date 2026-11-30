@@ -1,3 +1,4 @@
+import { FiltroListadoRequerido } from '../../domain/errores';
 import { Indicacion } from '../../domain/indicacion';
 import { IndicacionRepositoryEnMemoria } from '../../testing/indicacion.repository.en-memoria';
 import { ListarIndicacionesHandler } from './listar-indicaciones.handler';
@@ -46,5 +47,11 @@ describe('ListarIndicacionesHandler', () => {
 
     expect(resultadoDia23Pac1).toHaveLength(1);
     expect(resultadoDia23Pac1[0]?.id).toBe(ind1.id);
+  });
+
+  it('rechaza listar sin pacienteId ni internacionId para evitar acceso sin filtro', async () => {
+    await expect(handler.ejecutar(new ListarIndicacionesQuery())).rejects.toThrow(
+      FiltroListadoRequerido,
+    );
   });
 });

@@ -5,6 +5,8 @@ export const SIGNOS_VITALES_REPOSITORY = Symbol('SIGNOS_VITALES_REPOSITORY');
 export interface FiltrosSignosVitales {
   pacienteId?: string;
   internacionId?: string;
+  limit?: number;
+  offset?: number;
 }
 
 /**

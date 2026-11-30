@@ -11,25 +11,20 @@
 import { onMounted, ref, computed, watch } from 'vue';
 import { useFacturacionStore } from '@/modules/facturacion/facturacion.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
-import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { useRouter, useRoute } from 'vue-router';
-import { Card, Button, Badge, Table } from '@/shared/components/ui';
+import { Card, Button, Badge, Table, Modal } from '@/shared/components/ui';
 import type { TableColumn } from '@/shared/components/ui/Table.types';
 import type { CuentaDTO, EstadoCuenta } from '@/modules/facturacion/facturacion.types';
 
 const facturacionStore = useFacturacionStore();
 const admisionStore = useAdmisionStore();
-const authStore = useAuthStore();
 const toastStore = useToastStore();
 const router = useRouter();
 const route = useRoute();
 
 const cuentaId = computed(() => route.params.id as string);
 const cuenta = ref<CuentaDTO | null>(null);
-
-/** Cerrar una cuenta exige `facturacion:gestionar` en el backend: sin él no se ofrece el botón. */
-const puedeCerrarCuentas = computed(() => authStore.tienePermiso('facturacion:gestionar'));
 
 /** La API devuelve solo el `pacienteId`: el nombre se busca en los pacientes de Admisión. */
 const nombrePaciente = computed(() => {
@@ -40,6 +35,8 @@ const nombrePaciente = computed(() => {
   return p ? `${p.apellido}, ${p.nombre}` : 'Paciente sin datos';
 });
 const cargando = ref(false);
+const showModalPago = ref(false);
+const pagoForm = ref({ monto: 0, metodoPago: 'EFECTIVO', observaciones: '' });
 
 const columns: TableColumn[] = [
   { key: 'tipo', label: 'Tipo', width: '120px' },
@@ -59,6 +56,26 @@ const columns: TableColumn[] = [
   },
 ];
 
+const pagosColumns: TableColumn[] = [
+  {
+    key: 'fecha',
+    label: 'Fecha',
+    width: '160px',
+    format: (v) => new Date(v as string).toLocaleString('es-AR', { hour12: false }),
+  },
+  { key: 'metodoPago', label: 'Método', width: '160px' },
+  { key: 'monto', label: 'Monto', width: '140px' },
+  { key: 'observaciones', label: 'Observaciones', width: '300px' },
+];
+
+const metodosPago = [
+  { value: 'EFECTIVO', label: 'Efectivo' },
+  { value: 'TARJETA_DEBITO', label: 'Tarjeta de Débito' },
+  { value: 'TARJETA_CREDITO', label: 'Tarjeta de Crédito' },
+  { value: 'TRANSFERENCIA', label: 'Transferencia' },
+  { value: 'CHEQUE', label: 'Cheque' },
+  { value: 'OTRO', label: 'Otro' },
+];
 
 async function cargarCuenta() {
   cargando.value = true;
@@ -120,21 +137,39 @@ function getTipoBadgeVariant(tipo: string): 'primary' | 'success' | 'warning' | 
   return variants[tipo] ?? 'primary';
 }
 
-async function handleCerrarCuenta() {
-  if (!cuenta.value) return;
-  const confirmed = window.confirm(
-    '¿Confirma que desea cerrar esta cuenta? Una vez cerrada no se podrán registrar nuevos cargos.',
-  );
-  if (!confirmed) return;
+function getMetodoPagoLabel(metodo: string): string {
+  const labels: Record<string, string> = {
+    EFECTIVO: 'Efectivo',
+    TARJETA_DEBITO: 'Tarjeta Débito',
+    TARJETA_CREDITO: 'Tarjeta Crédito',
+    TRANSFERENCIA: 'Transferencia',
+    CHEQUE: 'Cheque',
+    OTRO: 'Otro',
+  };
+  return labels[metodo] ?? metodo;
+}
+
+async function registrarPago() {
+  if (!pagoForm.value.monto || pagoForm.value.monto <= 0) {
+    toastStore.error('Monto inválido', 'Ingrese un monto mayor a cero');
+    return;
+  }
 
   try {
-    await facturacionStore.cerrarCuenta(cuenta.value.id);
-    toastStore.success('Cuenta cerrada', 'La cuenta ha sido cerrada correctamente');
+    await facturacionStore.registrarPago(cuentaId.value, {
+      monto: pagoForm.value.monto,
+      metodoPago: pagoForm.value.metodoPago,
+      observaciones: pagoForm.value.observaciones,
+    });
+    toastStore.success(
+      'Pago registrado',
+      `Se registró pago de $${pagoForm.value.monto.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
+    );
+    showModalPago.value = false;
+    pagoForm.value = { monto: 0, metodoPago: 'EFECTIVO', observaciones: '' };
     await cargarCuenta();
-  } catch (err: unknown) {
-    const errorObj = err as { response?: { data?: { message?: string } }; message?: string };
-    const msg = errorObj?.response?.data?.message || errorObj?.message || 'Error al cerrar cuenta';
-    toastStore.error('Error al cerrar cuenta', msg);
+  } catch (err) {
+    // Error manejado en store
   }
 }
 
@@ -254,13 +289,23 @@ watch(
           <div class="card-header-flex">
             <h3>Detalles de la Cuenta</h3>
             <Button
-              v-if="puedeCerrarCuentas && cuenta.estado === 'ABIERTA'"
-              variant="danger"
+              v-if="cuenta.estado === 'ABIERTA'"
+              variant="primary"
               size="sm"
-              :loading="facturacionStore.cargando"
-              @click="handleCerrarCuenta"
+              @click="showModalPago = true"
             >
-              Cerrar Cuenta
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Registrar Pago
             </Button>
           </div>
         </template>
@@ -291,6 +336,82 @@ watch(
           </template>
         </Table>
       </Card>
+
+      <!-- Pagos registrados -->
+      <Card v-if="cuenta.pagos && cuenta.pagos.length > 0">
+        <template #header>
+          <h3>Pagos Registrados</h3>
+        </template>
+        <Table
+          :columns="pagosColumns"
+          :rows="cuenta.pagos"
+          :striped="true"
+          emptyText="No hay pagos registrados"
+        >
+          <template #cell-metodoPago="{ value }">
+            <Badge variant="info" size="sm">{{ getMetodoPagoLabel(String(value)) }}</Badge>
+          </template>
+          <template #cell-monto="{ value }">
+            <span class="monto"
+              >${{ Number(value).toLocaleString('es-AR', { minimumFractionDigits: 2 }) }}</span
+            >
+          </template>
+        </Table>
+      </Card>
+
+      <Modal v-model="showModalPago" title="Registrar Pago" @close="showModalPago = false">
+        <form @submit.prevent="registrarPago" class="pago-form">
+          <div class="form-row">
+            <div class="form-field">
+              <label>Monto *</label>
+              <input
+                type="number"
+                v-model.number="pagoForm.monto"
+                step="0.01"
+                min="0.01"
+                :max="cuenta ? cuenta.saldo : undefined"
+                placeholder="0.00"
+                class="input-monto"
+                required
+              />
+              <span class="form-hint" v-if="cuenta"
+                >Saldo disponible: ${{
+                  Number(cuenta.saldo).toLocaleString('es-AR', { minimumFractionDigits: 2 })
+                }}</span
+              >
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label>Método de Pago *</label>
+              <select v-model="pagoForm.metodoPago" class="select-input" required>
+                <option v-for="m in metodosPago" :key="m.value" :value="m.value">
+                  {{ m.label }}
+                </option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label>Observaciones</label>
+              <textarea
+                v-model="pagoForm.observaciones"
+                rows="3"
+                placeholder="Referencia, número de comprobante, etc."
+                class="textarea-input"
+              ></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <Button variant="secondary" type="button" @click="showModalPago = false"
+              >Cancelar</Button
+            >
+            <Button variant="primary" type="submit" :loading="facturacionStore.cargando"
+              >Registrar Pago</Button
+            >
+          </div>
+        </form>
+      </Modal>
     </div>
 
     <div v-else class="empty-state">

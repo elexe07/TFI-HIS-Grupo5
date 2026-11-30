@@ -21,7 +21,12 @@ export class SignosVitalesRepositoryEnMemoria implements SignosVitalesRepository
       resultado = resultado.filter((sv) => sv.internacionId === filtros.internacionId);
     }
 
-    return resultado.sort((a, b) => b.registradoEn.getTime() - a.registradoEn.getTime());
+    const ordenados = resultado.sort(
+      (a, b) => b.registradoEn.getTime() - a.registradoEn.getTime(),
+    );
+    const limit = Math.min(Math.max(filtros.limit ?? 100, 1), 200);
+    const offset = Math.max(filtros.offset ?? 0, 0);
+    return ordenados.slice(offset, offset + limit);
   }
 
   limpiar(): void {

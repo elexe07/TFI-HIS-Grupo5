@@ -4,6 +4,8 @@ export class ListarIndicacionesQuery {
       internacionId?: string;
       pacienteId?: string;
       fecha?: Date;
+      limit?: number;
+      offset?: number;
     },
   ) {}
 }

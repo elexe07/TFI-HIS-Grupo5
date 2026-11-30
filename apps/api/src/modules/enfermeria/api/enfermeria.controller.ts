@@ -108,6 +108,8 @@ export class EnfermeriaController {
         internacionId: dto.internacionId,
         pacienteId: dto.pacienteId,
         fecha: dto.fecha ? new Date(dto.fecha) : undefined,
+        limit: dto.limit,
+        offset: dto.offset,
       }),
     );
   }

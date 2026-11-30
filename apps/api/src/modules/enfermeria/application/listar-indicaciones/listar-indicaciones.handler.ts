@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
+import { FiltroListadoRequerido } from '../../domain/errores';
 import {
   INDICACION_REPOSITORY,
   type IndicacionRepository,
@@ -20,6 +21,10 @@ export class ListarIndicacionesHandler implements CasoDeUso<
   async ejecutar(
     query: ListarIndicacionesQuery = new ListarIndicacionesQuery(),
   ): Promise<IndicacionDto[]> {
+    if (!query.filtros?.pacienteId && !query.filtros?.internacionId) {
+      throw new FiltroListadoRequerido();
+    }
+
     const indicaciones = await this.repository.listar(query.filtros);
     return indicaciones.map(mapearIndicacionADto);
   }

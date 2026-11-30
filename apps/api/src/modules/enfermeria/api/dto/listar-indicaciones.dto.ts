@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsDateString, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export class ListarIndicacionesDto {
   @ApiPropertyOptional({
@@ -25,4 +26,25 @@ export class ListarIndicacionesDto {
   @IsOptional()
   @IsDateString()
   fecha?: string;
+
+  @ApiPropertyOptional({
+    example: 100,
+    description: 'Cantidad máxima de registros a retornar (1 a 200)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    example: 0,
+    description: 'Cantidad de registros a omitir para paginación',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
 }

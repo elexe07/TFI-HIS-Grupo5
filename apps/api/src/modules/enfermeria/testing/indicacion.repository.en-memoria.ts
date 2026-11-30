@@ -43,7 +43,12 @@ export class IndicacionRepositoryEnMemoria implements IndicacionRepository {
       resultado = resultado.filter((i) => i.programadaPara >= inicio && i.programadaPara <= fin);
     }
 
-    return resultado.sort((a, b) => a.programadaPara.getTime() - b.programadaPara.getTime());
+    const ordenados = resultado.sort(
+      (a, b) => a.programadaPara.getTime() - b.programadaPara.getTime(),
+    );
+    const limit = Math.min(Math.max(filtros?.limit ?? 100, 1), 200);
+    const offset = Math.max(filtros?.offset ?? 0, 0);
+    return ordenados.slice(offset, offset + limit);
   }
 
   async existePorPrescripcionYFecha(

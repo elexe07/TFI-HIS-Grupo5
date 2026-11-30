@@ -1,6 +1,10 @@
 import { AggregateRoot, generarId, type Id } from '../../../building-blocks/domain';
 import { AdministracionDeMedicacion } from './administracion-medicacion';
-import { IndicacionNoEstaPendiente, MotivoOmisionRequerido } from './errores';
+import {
+  DescripcionIndicacionRequerida,
+  IndicacionNoEstaPendiente,
+  MotivoOmisionRequerido,
+} from './errores';
 import { ESTADOS_INDICACION, type EstadoIndicacion } from './estado-indicacion';
 import { MedicacionAdministradaEvent } from './events/medicacion-administrada';
 
@@ -67,6 +71,11 @@ export class Indicacion extends AggregateRoot<Id> {
   }
 
   static crear(props: PropsCrearIndicacion): Indicacion {
+    const descripcion = props.descripcion?.trim() ?? '';
+    if (!descripcion) {
+      throw new DescripcionIndicacionRequerida();
+    }
+
     const id = props.id ?? generarId();
     const ahora = props.createdAt ?? new Date();
 
@@ -74,7 +83,7 @@ export class Indicacion extends AggregateRoot<Id> {
       internacionId: props.internacionId,
       pacienteId: props.pacienteId,
       prescripcionId: props.prescripcionId,
-      descripcion: props.descripcion.trim(),
+      descripcion,
       programadaPara: props.programadaPara,
       estado: ESTADOS_INDICACION.PENDIENTE,
       motivoOmision: null,

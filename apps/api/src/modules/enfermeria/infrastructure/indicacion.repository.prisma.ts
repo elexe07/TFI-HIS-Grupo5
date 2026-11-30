@@ -91,9 +91,14 @@ export class IndicacionRepositoryPrisma implements IndicacionRepository {
       };
     }
 
+    const take = Math.min(Math.max(filtros?.limit ?? 100, 1), 200);
+    const skip = Math.max(filtros?.offset ?? 0, 0);
+
     const filas = await this.prisma.indicacion.findMany({
       where,
       orderBy: { programadaPara: 'asc' },
+      take,
+      skip,
     });
 
     return filas.map(aDominio);

@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export class ListarFiltrosDto {
   @ApiPropertyOptional({
@@ -17,4 +18,25 @@ export class ListarFiltrosDto {
   @IsOptional()
   @IsUUID()
   internacionId?: string;
+
+  @ApiPropertyOptional({
+    example: 100,
+    description: 'Cantidad máxima de registros a retornar (1 a 200)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    example: 0,
+    description: 'Cantidad de registros a omitir para paginación',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
 }

@@ -1,3 +1,4 @@
+import { FechaInicioInvalida, LimiteIndicacionesExcedido } from '../../domain/errores';
 import { IndicacionRepositoryEnMemoria } from '../../testing/indicacion.repository.en-memoria';
 import { GenerarIndicacionesCommand } from './generar-indicaciones.command';
 import { GenerarIndicacionesHandler } from './generar-indicaciones.handler';
@@ -60,5 +61,35 @@ describe('GenerarIndicacionesHandler', () => {
 
     const guardadas = await repo.listar();
     expect(guardadas).toHaveLength(2);
+  });
+
+  it('rechaza generar más del límite máximo de indicaciones', async () => {
+    const command = new GenerarIndicacionesCommand({
+      prescripcionId: 'presc-1',
+      pacienteId: 'pac-1',
+      internacionId: 'intern-1',
+      medicamento: 'Paracetamol',
+      dosis: '500 mg',
+      frecuenciaHoras: 1,
+      duracionDias: 30, // 24 * 30 = 720 > 500
+      inicioEn: new Date('2026-10-23T08:00:00Z'),
+    });
+
+    await expect(handler.ejecutar(command)).rejects.toThrow(LimiteIndicacionesExcedido);
+  });
+
+  it('rechaza una fecha de inicio inválida', async () => {
+    const command = new GenerarIndicacionesCommand({
+      prescripcionId: 'presc-1',
+      pacienteId: 'pac-1',
+      internacionId: 'intern-1',
+      medicamento: 'Paracetamol',
+      dosis: '500 mg',
+      frecuenciaHoras: 8,
+      duracionDias: 1,
+      inicioEn: new Date('fecha-invalida'),
+    });
+
+    await expect(handler.ejecutar(command)).rejects.toThrow(FechaInicioInvalida);
   });
 });

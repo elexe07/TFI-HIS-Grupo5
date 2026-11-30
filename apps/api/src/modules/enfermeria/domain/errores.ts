@@ -74,3 +74,33 @@ export class MedicacionYaAdministrada extends Conflicto {
     );
   }
 }
+
+export class FiltroListadoRequerido extends ErrorDeValidacion {
+  constructor() {
+    super(
+      'Debe especificar al menos un filtro: pacienteId o internacionId',
+      'FILTRO_LISTADO_REQUERIDO',
+    );
+  }
+}
+
+export class DescripcionIndicacionRequerida extends ErrorDeValidacion {
+  constructor() {
+    super('La descripción de la indicación no puede estar vacía', 'DESCRIPCION_INDICACION_REQUERIDA');
+  }
+}
+
+export class LimiteIndicacionesExcedido extends ErrorDeValidacion {
+  constructor(maximo: number) {
+    super(
+      `No se pueden generar más de ${maximo} indicaciones en una sola operación`,
+      'LIMITE_INDICACIONES_EXCEDIDO',
+    );
+  }
+}
+
+export class FechaInicioInvalida extends ErrorDeValidacion {
+  constructor() {
+    super('La fecha de inicio de la indicación es inválida', 'FECHA_INICIO_INVALIDA');
+  }
+}

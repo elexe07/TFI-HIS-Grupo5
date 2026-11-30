@@ -1,6 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDateString, IsInt, IsNotEmpty, IsPositive, IsString, IsUUID } from 'class-validator';
+import {
+  IsDateString,
+  IsInt,
+  IsNotEmpty,
+  IsPositive,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+} from 'class-validator';
 
 export class GenerarIndicacionesDto {
   @ApiProperty({
@@ -24,23 +33,27 @@ export class GenerarIndicacionesDto {
   @ApiProperty({ example: 'Amoxicilina', description: 'Nombre del medicamento' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   medicamento!: string;
 
   @ApiProperty({ example: '500 mg', description: 'Dosis prescripta' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   dosis!: string;
 
-  @ApiProperty({ example: 8, description: 'Frecuencia en horas (> 0)' })
+  @ApiProperty({ example: 8, description: 'Frecuencia en horas (1 a 168)' })
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  @Max(168)
   frecuenciaHoras!: number;
 
-  @ApiProperty({ example: 3, description: 'Duración en días (> 0)' })
+  @ApiProperty({ example: 3, description: 'Duración en días (1 a 90)' })
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  @Max(90)
   duracionDias!: number;
 
   @ApiProperty({

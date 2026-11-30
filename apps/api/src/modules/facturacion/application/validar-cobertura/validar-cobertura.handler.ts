@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../../../building-blocks/application';
 import type { CasoDeUso } from '../../../../building-blocks/application/caso-de-uso';
-import { ErrorDeValidacion } from '../../../../building-blocks/domain';
 import { CUENTA_REPOSITORY, type CuentaRepository } from '../../domain/cuenta.repository';
-import { CuentaNoEncontrada } from '../../domain/errores';
 import {
   VALIDADOR_DE_COBERTURA,
   type ValidadorDeCobertura,
@@ -28,18 +26,6 @@ export class ValidarCoberturaHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(command: ValidarCoberturaCommand): Promise<ValidarCoberturaResultado> {
-    const cuenta = command.cuentaId
-      ? await this.cuentaRepo.buscarPorId(command.cuentaId)
-      : null;
-
-    if (command.cuentaId && !cuenta) {
-      throw new CuentaNoEncontrada();
-    }
-
-    if (cuenta && cuenta.pacienteId !== command.pacienteId) {
-      throw new ErrorDeValidacion('La cuenta no pertenece al paciente indicado');
-    }
-
     const resultado = await this.validador.validar(
       command.pacienteId,
       command.codigoObraSocial,
@@ -47,10 +33,13 @@ export class ValidarCoberturaHandler implements CasoDeUso<
     );
 
     let cuentaActualizada = false;
-    if (resultado.aprobada && cuenta) {
-      cuenta.aplicarCobertura(resultado.porcentajeCobertura, this.clock.ahora());
-      await this.cuentaRepo.guardar(cuenta);
-      cuentaActualizada = true;
+    if (resultado.aprobada && command.cuentaId) {
+      const cuenta = await this.cuentaRepo.buscarPorId(command.cuentaId);
+      if (cuenta) {
+        cuenta.aplicarCobertura(resultado.porcentajeCobertura, this.clock.ahora());
+        await this.cuentaRepo.guardar(cuenta);
+        cuentaActualizada = true;
+      }
     }
 
     return {

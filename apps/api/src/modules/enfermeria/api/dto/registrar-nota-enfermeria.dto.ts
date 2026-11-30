@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class RegistrarNotaEnfermeriaDto {
   @ApiProperty({
@@ -23,5 +23,6 @@ export class RegistrarNotaEnfermeriaDto {
   })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   texto!: string;
 }

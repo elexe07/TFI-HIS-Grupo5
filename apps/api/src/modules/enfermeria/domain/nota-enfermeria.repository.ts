@@ -5,6 +5,8 @@ export const NOTA_ENFERMERIA_REPOSITORY = Symbol('NOTA_ENFERMERIA_REPOSITORY');
 export interface FiltrosNotasEnfermeria {
   pacienteId?: string;
   internacionId?: string;
+  limit?: number;
+  offset?: number;
 }
 
 /**

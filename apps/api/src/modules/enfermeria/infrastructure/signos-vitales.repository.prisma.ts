@@ -38,9 +38,14 @@ export class SignosVitalesRepositoryPrisma implements SignosVitalesRepository {
       where.internacionId = filtros.internacionId;
     }
 
+    const take = Math.min(Math.max(filtros.limit ?? 100, 1), 200);
+    const skip = Math.max(filtros.offset ?? 0, 0);
+
     const filas = await this.prisma.signosVitales.findMany({
       where,
       orderBy: { registradoEn: 'desc' },
+      take,
+      skip,
     });
 
     return filas.map(aDominio);

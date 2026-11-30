@@ -20,7 +20,7 @@ export const enfermeriaRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'enfermeria.indicaciones',
         component: () => import('@/modules/enfermeria/views/IndicacionesView.vue'),
-        meta: { title: 'Indicaciones' },
+        meta: { permisos: ['enfermeria:leer'] as Permiso[], title: 'Indicaciones' },
       },
       {
         path: 'signos-vitales',

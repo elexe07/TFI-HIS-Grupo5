@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
+import { FiltroListadoRequerido } from '../../domain/errores';
 import {
   SIGNOS_VITALES_REPOSITORY,
   type SignosVitalesRepository,
@@ -11,6 +12,8 @@ export class ListarSignosVitalesQuery {
     readonly filtros: {
       pacienteId?: string;
       internacionId?: string;
+      limit?: number;
+      offset?: number;
     },
   ) {}
 }
@@ -26,6 +29,10 @@ export class ListarSignosVitalesHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(query: ListarSignosVitalesQuery): Promise<SignosVitalesDto[]> {
+    if (!query.filtros.pacienteId && !query.filtros.internacionId) {
+      throw new FiltroListadoRequerido();
+    }
+
     const listado = await this.repository.listar(query.filtros);
     return listado.map(mapearSignosVitalesADto);
   }

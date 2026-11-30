@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
@@ -23,7 +23,10 @@ import { UsuarioRepositoryPrisma } from './infrastructure/usuario.repository.pri
 /**
  * Identidad y Accesos. Registra el guard global: desde que este módulo está importado,
  * toda la API exige token salvo los endpoints marcados con @Publico().
+ * Es @Global para que otros módulos inyecten lo que exporta (ConsultorUsuarioIam, vía public/)
+ * sin importar iam.module, que rompería el aislamiento entre módulos.
  */
+@Global()
 @Module({
   imports: [
     JwtModule.registerAsync({

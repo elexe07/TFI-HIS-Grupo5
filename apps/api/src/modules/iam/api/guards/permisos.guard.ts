@@ -1,4 +1,10 @@
-import { type CanActivate, type ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { TOKENS, type Tokens, type UsuarioAutenticado } from '../../application/ports/tokens';
 import { aUsuarioAutenticado } from '../../application/usuario.dto';

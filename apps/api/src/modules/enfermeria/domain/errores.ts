@@ -86,7 +86,10 @@ export class FiltroListadoRequerido extends ErrorDeValidacion {
 
 export class DescripcionIndicacionRequerida extends ErrorDeValidacion {
   constructor() {
-    super('La descripción de la indicación no puede estar vacía', 'DESCRIPCION_INDICACION_REQUERIDA');
+    super(
+      'La descripción de la indicación no puede estar vacía',
+      'DESCRIPCION_INDICACION_REQUERIDA',
+    );
   }
 }
 

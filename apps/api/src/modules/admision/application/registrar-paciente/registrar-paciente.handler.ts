@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type CasoDeUso,
   CLOCK,
@@ -9,11 +9,7 @@ import {
 import { ConsultorUsuarioIam } from '../../../iam/public';
 import { Cobertura } from '../../domain/cobertura';
 import { Documento } from '../../domain/documento';
-import {
-  PacienteYaExiste,
-  UsuarioIamInvalido,
-  UsuarioYaVinculado,
-} from '../../domain/errores';
+import { PacienteYaExiste, UsuarioIamInvalido, UsuarioYaVinculado } from '../../domain/errores';
 import { Paciente } from '../../domain/paciente';
 import { PACIENTE_REPOSITORY, type PacienteRepository } from '../../domain/paciente.repository';
 import { aPacienteDto, type PacienteDto } from '../paciente.dto';
@@ -26,7 +22,7 @@ export class RegistrarPacienteHandler implements CasoDeUso<RegistrarPacienteComm
     @Inject(PACIENTE_REPOSITORY) private readonly pacientes: PacienteRepository,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
     @Inject(CLOCK) private readonly reloj: Clock,
-    @Optional() private readonly usuariosIam?: ConsultorUsuarioIam,
+    private readonly usuariosIam: ConsultorUsuarioIam,
   ) {}
 
   async ejecutar(command: RegistrarPacienteCommand): Promise<PacienteDto> {
@@ -38,13 +34,11 @@ export class RegistrarPacienteHandler implements CasoDeUso<RegistrarPacienteComm
     }
     // Un usuario del portal tiene una sola ficha (en la base es único: sin esto sería un 500).
     if (command.usuarioId) {
-      if (this.usuariosIam) {
-        const usuario = await this.usuariosIam.obtenerActivoConRol(command.usuarioId);
-        if (!usuario || usuario.rol !== 'PACIENTE') {
-          throw new UsuarioIamInvalido(
-            'El usuarioId debe corresponder a un usuario activo con rol PACIENTE',
-          );
-        }
+      const usuario = await this.usuariosIam.obtenerActivoConRol(command.usuarioId);
+      if (!usuario || usuario.rol !== 'PACIENTE') {
+        throw new UsuarioIamInvalido(
+          'El usuarioId debe corresponder a un usuario activo con rol PACIENTE',
+        );
       }
       if (await this.pacientes.buscarPorUsuarioId(command.usuarioId)) {
         throw new UsuarioYaVinculado();

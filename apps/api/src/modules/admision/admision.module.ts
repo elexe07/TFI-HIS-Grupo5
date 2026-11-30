@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { IamModule } from '../iam/iam.module';
 import { GuardiaController } from './api/guardia.controller';
 import { MedicosController } from './api/medicos.controller';
 import { PacientesController } from './api/pacientes.controller';
@@ -36,7 +35,6 @@ import { TurnoRepositoryPrisma } from './infrastructure/turno.repository.prisma'
  * Manejo de pacientes, agendas médicas, reserva y cancelación de turnos, y triaje de guardia.
  */
 @Module({
-  imports: [IamModule],
   controllers: [
     PacientesController,
     MedicosController,

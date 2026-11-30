@@ -3,11 +3,12 @@ import { Documento } from '../../domain/documento';
 import {
   PacienteNoEncontrado,
   PacienteYaVinculado,
+  UsuarioIamInvalido,
   UsuarioYaVinculado,
 } from '../../domain/errores';
 import { Paciente } from '../../domain/paciente';
 import { Sexo, TipoDocumento } from '../../domain/tipos';
-import { PacienteRepositoryEnMemoria } from '../../testing';
+import { consultorUsuarioIamFalso, PacienteRepositoryEnMemoria } from '../../testing';
 import { VincularUsuarioCommand } from './vincular-usuario.command';
 import { VincularUsuarioHandler } from './vincular-usuario.handler';
 
@@ -34,7 +35,16 @@ describe('VincularUsuarioHandler', () => {
 
   beforeEach(() => {
     repo = new PacienteRepositoryEnMemoria();
-    handler = new VincularUsuarioHandler(repo, new RelojFijo(ahora));
+    handler = new VincularUsuarioHandler(
+      repo,
+      new RelojFijo(ahora),
+      consultorUsuarioIamFalso({
+        'usuario-1': { rol: 'PACIENTE' },
+        'usuario-2': { rol: 'PACIENTE' },
+        'usuario-medico': { rol: 'MEDICO' },
+        'usuario-inactivo': { rol: 'PACIENTE', activo: false },
+      }),
+    );
   });
 
   it('vincula la ficha con el usuario', async () => {
@@ -70,6 +80,17 @@ describe('VincularUsuarioHandler', () => {
       handler.ejecutar(new VincularUsuarioCommand(otro.id, 'usuario-1')),
     ).rejects.toThrow(UsuarioYaVinculado);
   });
+
+  it.each(['usuario-medico', 'usuario-inactivo', 'inexistente'])(
+    'rechaza un usuario que no es un PACIENTE activo en IAM (%s)',
+    async (usuarioId) => {
+      const paciente = await nuevoPaciente('30111222');
+
+      await expect(
+        handler.ejecutar(new VincularUsuarioCommand(paciente.id, usuarioId)),
+      ).rejects.toThrow(UsuarioIamInvalido);
+    },
+  );
 
   it('si la ficha no existe lanza PacienteNoEncontrado', async () => {
     await expect(

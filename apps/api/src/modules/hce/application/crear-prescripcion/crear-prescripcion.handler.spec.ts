@@ -28,7 +28,14 @@ describe('HCE-05: Crear prescripción (bloquea si hay alergia)', () => {
     const handler = new CrearPrescripcionHandler(repo, identidad, bus, reloj);
     await expect(
       handler.ejecutar(
-        new CrearPrescripcionCommand(pacienteId, 'usuario-sin-medico', 'Loratadina', '10 mg', 24, 10),
+        new CrearPrescripcionCommand(
+          pacienteId,
+          'usuario-sin-medico',
+          'Loratadina',
+          '10 mg',
+          24,
+          10,
+        ),
       ),
     ).rejects.toThrow(Prohibido);
   });
@@ -42,14 +49,7 @@ describe('HCE-05: Crear prescripción (bloquea si hay alergia)', () => {
 
     await expect(
       handler.ejecutar(
-        new CrearPrescripcionCommand(
-          pacienteId,
-          usuarioMedicoId,
-          'Penicilina G',
-          '1000 UI',
-          12,
-          7,
-        ),
+        new CrearPrescripcionCommand(pacienteId, usuarioMedicoId, 'Penicilina G', '1000 UI', 12, 7),
       ),
     ).rejects.toThrow('el paciente presenta alergia');
   });

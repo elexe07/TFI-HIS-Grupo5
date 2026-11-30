@@ -58,7 +58,12 @@ export class TurnoRepositoryPrisma implements TurnoRepository {
 
         await tx.turno.upsert({
           where: { id: turno.id },
-          create: { id: turno.id, createdAt: turno.createdAt, updatedAt: turno.updatedAt, ...datos },
+          create: {
+            id: turno.id,
+            createdAt: turno.createdAt,
+            updatedAt: turno.updatedAt,
+            ...datos,
+          },
           update: { ...datos, updatedAt: turno.updatedAt },
         });
       });

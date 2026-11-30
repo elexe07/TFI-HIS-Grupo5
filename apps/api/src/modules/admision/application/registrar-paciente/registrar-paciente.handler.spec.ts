@@ -1,7 +1,8 @@
 import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
-import { PacienteYaExiste, UsuarioYaVinculado } from '../../domain/errores';
+import { PacienteYaExiste, UsuarioIamInvalido, UsuarioYaVinculado } from '../../domain/errores';
 import { EVENTO_PACIENTE_REGISTRADO } from '../../domain/events/paciente-registrado';
 import { Sexo, TipoDocumento } from '../../domain/tipos';
+import { consultorUsuarioIamFalso } from '../../testing/consultor-usuario-iam.falso';
 import { PacienteRepositoryEnMemoria } from '../../testing/paciente.repository.en-memoria';
 import { RegistrarPacienteCommand } from './registrar-paciente.command';
 import { RegistrarPacienteHandler } from './registrar-paciente.handler';
@@ -16,7 +17,17 @@ describe('RegistrarPacienteHandler (ADM-01)', () => {
     repo = new PacienteRepositoryEnMemoria();
     bus = new EventBusEnMemoria();
     reloj = new RelojFijo(new Date('2026-10-23T10:00:00Z'));
-    handler = new RegistrarPacienteHandler(repo, bus, reloj);
+    handler = new RegistrarPacienteHandler(
+      repo,
+      bus,
+      reloj,
+      consultorUsuarioIamFalso({
+        'usuario-1': { rol: 'PACIENTE' },
+        'usuario-2': { rol: 'PACIENTE' },
+        'usuario-medico': { rol: 'MEDICO' },
+        'usuario-inactivo': { rol: 'PACIENTE', activo: false },
+      }),
+    );
   });
 
   const datosValidos = {
@@ -81,4 +92,14 @@ describe('RegistrarPacienteHandler (ADM-01)', () => {
       ),
     ).rejects.toThrow(UsuarioYaVinculado);
   });
+
+  it.each(['usuario-medico', 'usuario-inactivo', 'inexistente'])(
+    'rechaza un usuario que no es un PACIENTE activo en IAM (%s)',
+    async (usuarioId) => {
+      await expect(
+        handler.ejecutar(new RegistrarPacienteCommand({ ...datosValidos, usuarioId })),
+      ).rejects.toThrow(UsuarioIamInvalido);
+      expect(bus.nombres()).toHaveLength(0);
+    },
+  );
 });

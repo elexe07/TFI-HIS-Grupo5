@@ -1,5 +1,6 @@
 import { RelojFijo } from '../../../../building-blocks/testing';
-import { MedicoYaExiste } from '../../domain/errores';
+import { MedicoYaExiste, UsuarioIamInvalido } from '../../domain/errores';
+import { consultorUsuarioIamFalso } from '../../testing/consultor-usuario-iam.falso';
 import { MedicoRepositoryEnMemoria } from '../../testing/medico.repository.en-memoria';
 import { RegistrarMedicoCommand } from './registrar-medico.command';
 import { RegistrarMedicoHandler } from './registrar-medico.handler';
@@ -11,7 +12,16 @@ describe('RegistrarMedicoHandler', () => {
 
   beforeEach(() => {
     repo = new MedicoRepositoryEnMemoria();
-    handler = new RegistrarMedicoHandler(repo, new RelojFijo(ahora));
+    handler = new RegistrarMedicoHandler(
+      repo,
+      new RelojFijo(ahora),
+      consultorUsuarioIamFalso({
+        'usr-med-1': { rol: 'MEDICO' },
+        'usr-med-2': { rol: 'MEDICO' },
+        'usr-enfermero': { rol: 'ENFERMERO' },
+        'usr-inactivo': { rol: 'MEDICO', activo: false },
+      }),
+    );
   });
 
   it('debería registrar un nuevo médico', async () => {
@@ -53,4 +63,21 @@ describe('RegistrarMedicoHandler', () => {
       ),
     ).rejects.toThrow(MedicoYaExiste);
   });
+
+  it.each(['usr-enfermero', 'usr-inactivo'])(
+    'rechaza un usuario de IAM sin rol MEDICO o inactivo (%s)',
+    async (usuarioId) => {
+      await expect(
+        handler.ejecutar(
+          new RegistrarMedicoCommand({
+            usuarioId,
+            matricula: 'MN-99999',
+            nombre: 'Esteban',
+            apellido: 'Quito',
+            especialidad: 'Traumatología',
+          }),
+        ),
+      ).rejects.toThrow(UsuarioIamInvalido);
+    },
+  );
 });

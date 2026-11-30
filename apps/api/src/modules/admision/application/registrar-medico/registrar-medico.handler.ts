@@ -1,11 +1,7 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { type CasoDeUso, CLOCK, type Clock } from '../../../../building-blocks/application';
 import { ConsultorUsuarioIam } from '../../../iam/public';
-import {
-  MedicoUsuarioYaVinculado,
-  MedicoYaExiste,
-  UsuarioIamInvalido,
-} from '../../domain/errores';
+import { MedicoUsuarioYaVinculado, MedicoYaExiste, UsuarioIamInvalido } from '../../domain/errores';
 import { Medico } from '../../domain/medico';
 import { MEDICO_REPOSITORY, type MedicoRepository } from '../../domain/medico.repository';
 import { aMedicoDto, type MedicoDto } from '../medico.dto';
@@ -16,7 +12,7 @@ export class RegistrarMedicoHandler implements CasoDeUso<RegistrarMedicoCommand,
   constructor(
     @Inject(MEDICO_REPOSITORY) private readonly medicos: MedicoRepository,
     @Inject(CLOCK) private readonly reloj: Clock,
-    @Optional() private readonly usuariosIam?: ConsultorUsuarioIam,
+    private readonly usuariosIam: ConsultorUsuarioIam,
   ) {}
 
   async ejecutar(command: RegistrarMedicoCommand): Promise<MedicoDto> {
@@ -30,13 +26,11 @@ export class RegistrarMedicoHandler implements CasoDeUso<RegistrarMedicoCommand,
       throw new MedicoUsuarioYaVinculado();
     }
 
-    if (this.usuariosIam) {
-      const estado = await this.usuariosIam.obtenerEstado(command.usuarioId);
-      if (estado && (!estado.activo || estado.rol !== 'MEDICO')) {
-        throw new UsuarioIamInvalido(
-          'El usuarioId asociado a un médico debe estar activo y tener rol MEDICO',
-        );
-      }
+    const estado = await this.usuariosIam.obtenerEstado(command.usuarioId);
+    if (estado && (!estado.activo || estado.rol !== 'MEDICO')) {
+      throw new UsuarioIamInvalido(
+        'El usuarioId asociado a un médico debe estar activo y tener rol MEDICO',
+      );
     }
 
     const medico = Medico.crear(

@@ -42,10 +42,7 @@ export class ReservarTurnoHandler implements CasoDeUso<ReservarTurnoCommand, Tur
     const paciente = await this.pacientes.buscarPorId(command.pacienteId);
     if (!paciente) throw new PacienteNoEncontrado(command.pacienteId);
 
-    if (
-      command.solicitante?.esPaciente &&
-      paciente.usuarioId !== command.solicitante.usuarioId
-    ) {
+    if (command.solicitante?.esPaciente && paciente.usuarioId !== command.solicitante.usuarioId) {
       throw new PacienteAjeno();
     }
 

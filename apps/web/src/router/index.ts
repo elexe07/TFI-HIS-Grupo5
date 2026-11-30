@@ -120,13 +120,6 @@ router.beforeEach(
 
     // 4. Verificar permisos
     if (requiresAuth && requiredPermisos.length > 0) {
-      if (authStore.esAdmin) {
-        if (to.meta.title) {
-          document.title = `${to.meta.title} - HIS`;
-        }
-        return next();
-      }
-
       const tienePermiso =
         permisosMode === 'any'
           ? authStore.tieneCualquierPermiso(requiredPermisos)

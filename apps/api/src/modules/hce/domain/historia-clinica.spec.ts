@@ -1,5 +1,5 @@
 import { HistoriaClinica } from './historia-clinica';
-import { AlergiaDuplicada, PacienteAlergicoAMedicamento } from './errores';
+import { AlergiaDuplicada, PacienteAlergicoAMedicamento, ParametroInvalidoHCE } from './errores';
 
 describe('HistoriaClinica (Domain)', () => {
   const ahora = new Date('2026-11-04T12:00:00Z');
@@ -63,5 +63,21 @@ describe('HistoriaClinica (Domain)', () => {
     const eventos = historia.extraerEventos();
     expect(eventos).toHaveLength(1);
     expect(eventos[0]!.nombre).toBe('hce.prescripcion-creada');
+  });
+
+  it('debería rechazar si evolucionId no pertenece a la historia clínica', () => {
+    const historia = HistoriaClinica.abrir(pacienteId, ahora);
+
+    expect(() => {
+      historia.crearPrescripcion(
+        medicoId,
+        'Paracetamol',
+        '500 mg',
+        8,
+        3,
+        ahora,
+        'evolucion-de-otro-paciente',
+      );
+    }).toThrow(ParametroInvalidoHCE);
   });
 });

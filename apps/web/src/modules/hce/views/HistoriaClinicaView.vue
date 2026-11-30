@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useHceStore } from '@/modules/hce/hce.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import {
   Card,
@@ -26,7 +27,10 @@ const route = useRoute();
 const router = useRouter();
 const hceStore = useHceStore();
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
+
+const puedeEscribir = computed(() => authStore.tienePermiso('hce:escribir'));
 
 const pacienteId = ref('');
 const activeTab = ref<'resumen' | 'alergias' | 'estudios' | 'prescripciones' | 'timeline'>(
@@ -497,7 +501,7 @@ const timelineEventos = computed(() => {
             <Card class="info-card">
               <div class="card-header-flex">
                 <h3>Antecedentes Familiares</h3>
-                <Button variant="secondary" size="sm" @click="abrirModalAntecedente">
+                <Button v-if="puedeEscribir" variant="secondary" size="sm" @click="abrirModalAntecedente">
                   <svg
                     width="14"
                     height="14"
@@ -590,7 +594,7 @@ const timelineEventos = computed(() => {
           <div v-if="hceStore.historiaActual">
             <div class="panel-header">
               <h3>Alergias Registradas</h3>
-              <Button variant="primary" size="sm" @click="abrirModalAlergia">
+              <Button v-if="puedeEscribir" variant="primary" size="sm" @click="abrirModalAlergia">
                 <svg
                   width="16"
                   height="16"
@@ -627,7 +631,7 @@ const timelineEventos = computed(() => {
           <div v-if="hceStore.historiaActual">
             <div class="panel-header">
               <h3>Estudios Solicitados</h3>
-              <Button variant="primary" size="sm" @click="abrirModalEstudio">
+              <Button v-if="puedeEscribir" variant="primary" size="sm" @click="abrirModalEstudio">
                 <svg
                   width="16"
                   height="16"

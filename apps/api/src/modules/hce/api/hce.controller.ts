@@ -65,7 +65,6 @@ export class HceController {
       new ConsultarHistoriaQuery(pacienteId, {
         id: usuario.id,
         rol: usuario.rol,
-        pacienteId: usuario.rol === 'PACIENTE' ? usuario.id : undefined,
       }),
     );
   }

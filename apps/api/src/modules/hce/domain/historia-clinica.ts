@@ -4,7 +4,7 @@ import { AntecedenteFamiliar } from './antecedente-familiar';
 import { Estudio, type TipoEstudio } from './estudio';
 import { Evolucion } from './evolucion';
 import { Prescripcion } from './prescripcion';
-import { AlergiaDuplicada, PacienteAlergicoAMedicamento } from './errores';
+import { AlergiaDuplicada, PacienteAlergicoAMedicamento, ParametroInvalidoHCE } from './errores';
 import { EvolucionRegistrada } from './events/evolucion-registrada';
 import { PrescripcionCreada } from './events/prescripcion-creada';
 
@@ -88,14 +88,15 @@ export class HistoriaClinica extends AggregateRoot {
     ahora: Date,
     registradoPor: string,
   ): Alergia {
+    const sustanciaNormalizada = sustancia.trim();
     const yaExiste = this._alergias.some(
-      (a) => a.sustancia.toLowerCase() === sustancia.trim().toLowerCase(),
+      (a) => a.sustancia.trim().toLowerCase() === sustanciaNormalizada.toLowerCase(),
     );
     if (yaExiste) {
-      throw new AlergiaDuplicada(sustancia);
+      throw new AlergiaDuplicada(sustanciaNormalizada);
     }
 
-    const alergia = Alergia.crear(sustancia, severidad, ahora, registradoPor);
+    const alergia = Alergia.crear(sustanciaNormalizada, severidad, ahora, registradoPor);
     this._alergias.push(alergia);
     return alergia;
   }
@@ -155,6 +156,10 @@ export class HistoriaClinica extends AggregateRoot {
     evolucionId?: string,
     internacionId?: string,
   ): Prescripcion {
+    if (evolucionId && !this._evoluciones.some((e) => e.id === evolucionId)) {
+      throw new ParametroInvalidoHCE('La evolución indicada no pertenece a esta historia clínica');
+    }
+
     // Validar si el paciente es alérgico
     const tieneAlergia = this._alergias.some(
       (a) =>
@@ -173,6 +178,7 @@ export class HistoriaClinica extends AggregateRoot {
       duracionDias,
       ahora,
       evolucionId,
+      internacionId,
     );
     this._prescripciones.push(prescripcion);
 

@@ -1,32 +1,46 @@
+import { Prohibido } from '../../../../building-blocks/domain';
 import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
 import { HistoriaClinica } from '../../domain/historia-clinica';
-import { HistoriaClinicaRepositoryEnMemoria } from '../../testing';
+import { HistoriaClinicaRepositoryEnMemoria, IdentidadClinicaEnMemoria } from '../../testing';
 import { RegistrarEvolucionCommand } from './registrar-evolucion.command';
 import { RegistrarEvolucionHandler } from './registrar-evolucion.handler';
 
 describe('HCE-02: Registrar evolución (inmutable, emite EvolucionRegistrada)', () => {
   const pacienteId = 'paciente-uuid-1';
+  const usuarioMedicoId = 'usuario-medico-uuid-1';
   const medicoId = 'medico-uuid-1';
   const ahora = new Date('2026-11-04T10:00:00Z');
 
   let repo: HistoriaClinicaRepositoryEnMemoria;
+  let identidad: IdentidadClinicaEnMemoria;
   let bus: EventBusEnMemoria;
   let reloj: RelojFijo;
 
   beforeEach(() => {
     repo = new HistoriaClinicaRepositoryEnMemoria();
+    identidad = new IdentidadClinicaEnMemoria();
+    identidad.registrarMedico(usuarioMedicoId, medicoId);
     bus = new EventBusEnMemoria();
     reloj = new RelojFijo(ahora);
+  });
+
+  it('debería rechazar si el usuario no tiene perfil médico vinculado', async () => {
+    const handler = new RegistrarEvolucionHandler(repo, identidad, bus, reloj);
+    await expect(
+      handler.ejecutar(
+        new RegistrarEvolucionCommand(pacienteId, 'usuario-sin-medico', 'Dolor', 'Cefalea'),
+      ),
+    ).rejects.toThrow(Prohibido);
   });
 
   it('debería registrar la evolución y emitir el evento para Facturación', async () => {
     await repo.guardar(HistoriaClinica.abrir(pacienteId, ahora));
 
-    const handler = new RegistrarEvolucionHandler(repo, bus, reloj);
+    const handler = new RegistrarEvolucionHandler(repo, identidad, bus, reloj);
     const res = await handler.ejecutar(
       new RegistrarEvolucionCommand(
         pacienteId,
-        medicoId,
+        usuarioMedicoId,
         'Dolor de cabeza agudo',
         'Cefalea tensional',
         'Reposo e hidratación',

@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
-import { AccesoProhibidoHistoria } from '../../domain/errores';
-import { HistoriaClinica } from '../../domain/historia-clinica';
+import { AccesoProhibidoHistoria, HistoriaClinicaNoEncontrada } from '../../domain/errores';
 import {
   HISTORIA_CLINICA_REPOSITORY,
   type HistoriaClinicaRepository,
 } from '../../domain/historia-clinica.repository';
 import type { HistoriaClinicaDto } from '../historia-clinica.dto';
+import { IDENTIDAD_CLINICA, type IdentidadClinicaPort } from '../ports/identidad-clinica.port';
 import type { ConsultarHistoriaQuery } from './consultar-historia.query';
 
 @Injectable()
@@ -17,20 +17,24 @@ export class ConsultarHistoriaHandler implements CasoDeUso<
   constructor(
     @Inject(HISTORIA_CLINICA_REPOSITORY)
     private readonly repo: HistoriaClinicaRepository,
+    @Inject(IDENTIDAD_CLINICA)
+    private readonly identidad: IdentidadClinicaPort,
   ) {}
 
   async ejecutar(query: ConsultarHistoriaQuery): Promise<HistoriaClinicaDto> {
     // Si es paciente, solo ve su propia historia (HCE-07)
     if (query.usuarioActual.rol === 'PACIENTE') {
-      if (query.usuarioActual.pacienteId && query.usuarioActual.pacienteId !== query.pacienteId) {
+      const pacientePropioId =
+        query.usuarioActual.pacienteId ??
+        (await this.identidad.buscarPacienteIdPorUsuarioId(query.usuarioActual.id));
+      if (!pacientePropioId || pacientePropioId !== query.pacienteId) {
         throw new AccesoProhibidoHistoria();
       }
     }
 
-    let historia = await this.repo.buscarPorPacienteId(query.pacienteId);
+    const historia = await this.repo.buscarPorPacienteId(query.pacienteId);
     if (!historia) {
-      historia = HistoriaClinica.abrir(query.pacienteId, new Date());
-      await this.repo.guardar(historia);
+      throw new HistoriaClinicaNoEncontrada(`para el paciente ${query.pacienteId}`);
     }
 
     const triajesPrisma = this.repo.obtenerTriajesPorPaciente
@@ -77,6 +81,7 @@ export class ConsultarHistoriaHandler implements CasoDeUso<
         creadoEn: p.creadoEn.toISOString(),
         createdAt: p.creadoEn.toISOString(),
         evolucionId: p.evolucionId,
+        internacionId: p.internacionId,
       })),
       estudios: historia.estudios.map((est) => ({
         id: est.id,

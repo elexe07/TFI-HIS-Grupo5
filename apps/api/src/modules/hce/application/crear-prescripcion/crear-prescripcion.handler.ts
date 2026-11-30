@@ -6,11 +6,14 @@ import {
   EVENT_BUS,
   type EventBus,
 } from '../../../../building-blocks/application';
+import { Prohibido } from '../../../../building-blocks/domain';
+import { HistoriaClinicaNoEncontrada } from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import {
   HISTORIA_CLINICA_REPOSITORY,
   type HistoriaClinicaRepository,
 } from '../../domain/historia-clinica.repository';
+import { IDENTIDAD_CLINICA, type IdentidadClinicaPort } from '../ports/identidad-clinica.port';
 import type { CrearPrescripcionCommand } from './crear-prescripcion.command';
 
 @Injectable()
@@ -21,6 +24,8 @@ export class CrearPrescripcionHandler implements CasoDeUso<
   constructor(
     @Inject(HISTORIA_CLINICA_REPOSITORY)
     private readonly repo: HistoriaClinicaRepository,
+    @Inject(IDENTIDAD_CLINICA)
+    private readonly identidad: IdentidadClinicaPort,
     @Inject(EVENT_BUS)
     private readonly bus: EventBus,
     @Inject(CLOCK)
@@ -28,14 +33,25 @@ export class CrearPrescripcionHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(command: CrearPrescripcionCommand): Promise<{ id: string }> {
+    const medicoId = await this.identidad.buscarMedicoIdPorUsuarioId(command.medicoId);
+    if (!medicoId) {
+      throw new Prohibido(
+        'El usuario autenticado no tiene un perfil médico asociado',
+        'MEDICO_NO_VINCULADO',
+      );
+    }
+
     let historia = await this.repo.buscarPorPacienteId(command.pacienteId);
     if (!historia) {
+      const existePaciente = await this.identidad.existePaciente(command.pacienteId);
+      if (!existePaciente) {
+        throw new HistoriaClinicaNoEncontrada(`para el paciente ${command.pacienteId}`);
+      }
       historia = HistoriaClinica.abrir(command.pacienteId, this.reloj.ahora());
-      await this.repo.guardar(historia);
     }
 
     const prescripcion = historia.crearPrescripcion(
-      command.medicoId,
+      medicoId,
       command.medicamento,
       command.dosis,
       command.frecuenciaHoras,

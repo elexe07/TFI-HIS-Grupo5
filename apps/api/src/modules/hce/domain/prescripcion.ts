@@ -13,6 +13,7 @@ export class Prescripcion extends Entity {
     readonly estado: EstadoPrescripcion,
     readonly creadoEn: Date,
     readonly evolucionId?: string,
+    readonly internacionId?: string,
   ) {
     super(id);
   }
@@ -25,6 +26,7 @@ export class Prescripcion extends Entity {
     duracionDias: number,
     creadoEn: Date,
     evolucionId?: string,
+    internacionId?: string,
   ): Prescripcion {
     return new Prescripcion(
       generarId(),
@@ -36,6 +38,7 @@ export class Prescripcion extends Entity {
       'ACTIVA',
       creadoEn,
       evolucionId,
+      internacionId,
     );
   }
 
@@ -49,6 +52,7 @@ export class Prescripcion extends Entity {
     estado: EstadoPrescripcion,
     creadoEn: Date,
     evolucionId?: string,
+    internacionId?: string,
   ): Prescripcion {
     return new Prescripcion(
       id,
@@ -60,6 +64,7 @@ export class Prescripcion extends Entity {
       estado,
       creadoEn,
       evolucionId,
+      internacionId,
     );
   }
 }

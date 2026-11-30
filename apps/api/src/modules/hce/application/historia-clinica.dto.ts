@@ -36,6 +36,7 @@ export interface PrescripcionDto {
   creadoEn: string;
   createdAt?: string;
   evolucionId?: string;
+  internacionId?: string;
 }
 
 export interface EstudioDto {

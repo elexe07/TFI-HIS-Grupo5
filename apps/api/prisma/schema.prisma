@@ -270,6 +270,7 @@ model Prescripcion {
   id              String             @id @db.Uuid
   historiaId      String             @map("historia_id") @db.Uuid
   evolucionId     String?            @map("evolucion_id") @db.Uuid
+  internacionId   String?            @map("internacion_id") @db.Uuid
   medicoId        String             @map("medico_id") @db.Uuid
   medicamento     String
   dosis           String

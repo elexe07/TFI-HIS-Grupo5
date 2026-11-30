@@ -8,8 +8,10 @@ import { RegistrarAlergiaHandler } from './application/registrar-alergia/registr
 import { RegistrarAntecedenteHandler } from './application/registrar-antecedente/registrar-antecedente.handler';
 import { RegistrarEstudioHandler } from './application/registrar-estudio/registrar-estudio.handler';
 import { RegistrarEvolucionHandler } from './application/registrar-evolucion/registrar-evolucion.handler';
+import { IDENTIDAD_CLINICA } from './application/ports/identidad-clinica.port';
 import { HISTORIA_CLINICA_REPOSITORY } from './domain/historia-clinica.repository';
 import { HistoriaClinicaRepositoryPrisma } from './infrastructure/historia-clinica.repository.prisma';
+import { IdentidadClinicaPrisma } from './infrastructure/identidad-clinica.prisma';
 
 @Module({
   controllers: [HceController],
@@ -17,6 +19,10 @@ import { HistoriaClinicaRepositoryPrisma } from './infrastructure/historia-clini
     {
       provide: HISTORIA_CLINICA_REPOSITORY,
       useClass: HistoriaClinicaRepositoryPrisma,
+    },
+    {
+      provide: IDENTIDAD_CLINICA,
+      useClass: IdentidadClinicaPrisma,
     },
     AbrirHistoriaHandler,
     ConsultarHistoriaHandler,

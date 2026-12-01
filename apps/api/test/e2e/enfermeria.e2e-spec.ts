@@ -127,6 +127,7 @@ describe('Atención y Enfermería (e2e)', () => {
         .expect(200);
 
       expect(res.body.estado).toBe('OMITIDA');
+      expect(res.body.omitidaPor).toBeTruthy();
       expect(res.body.motivoOmision).toBe('Paciente dormido, se posterga administración');
     });
   });

@@ -140,6 +140,63 @@ describe('Permisos y datos ajenos (e2e)', () => {
     });
   });
 
+  describe('cuentas e internaciones', () => {
+    it('no deja cerrar a mano la cuenta de una internación activa', async () => {
+      const cuentaId = await esperarCuentaDe(internacionAjena.id);
+
+      const res = await http()
+        .post(`/api/cuentas/${cuentaId}/cerrar`)
+        .set(auth(recepcionista.token))
+        .expect(409);
+      expect(res.body.codigo).toBe('CUENTA_INTERNACION_SIN_ALTA');
+    });
+
+    it('no acepta un alta con una fecha muy anterior', async () => {
+      const res = await http()
+        .post(`/api/internaciones/${internacionAjena.id}/alta`)
+        .set(auth(medico.token))
+        .send({ egresoEn: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString() })
+        .expect(400);
+      expect(res.body.codigo).toBe('FECHA_FUERA_DE_RANGO');
+    });
+
+    /** La cuenta se abre con un evento, después de responder la internación. */
+    async function esperarCuentaDe(internacionId: string): Promise<string> {
+      for (let intento = 0; intento < 30; intento++) {
+        const res = await http().get('/api/cuentas').set(auth(recepcionista.token)).expect(200);
+        const cuentas = res.body as { id: string; referenciaId: string }[];
+        const cuenta = cuentas.find((c) => c.referenciaId === internacionId);
+        if (cuenta) return cuenta.id;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error('No se abrió la cuenta de la internación');
+    }
+  });
+
+  describe('identidad', () => {
+    it('un paciente no recibe los ids de usuario de los médicos', async () => {
+      const portal = await datos.usuario('PACIENTE');
+
+      const paraPaciente = await http().get('/api/medicos').set(auth(portal.token)).expect(200);
+      const paraPersonal = await http().get('/api/medicos').set(auth(medico.token)).expect(200);
+
+      expect(paraPaciente.body.length).toBeGreaterThan(0);
+      for (const ficha of paraPaciente.body) expect(ficha).not.toHaveProperty('usuarioId');
+      expect(paraPersonal.body[0]).toHaveProperty('usuarioId');
+    });
+
+    it('frena los intentos repetidos de inicio de sesión', async () => {
+      const intento = () =>
+        http().post('/api/auth/login').send({ email: 'nadie@his.local', password: 'x' });
+
+      let ultimo = await intento();
+      for (let i = 0; i < 10; i++) ultimo = await intento();
+
+      expect(ultimo.status).toBe(429);
+      expect(ultimo.body.codigo).toBe('DEMASIADOS_INTENTOS');
+    });
+  });
+
   describe('enfermero', () => {
     it('no puede crear indicaciones por HTTP', async () => {
       await http()

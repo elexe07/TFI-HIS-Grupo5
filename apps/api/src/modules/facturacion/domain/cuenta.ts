@@ -11,8 +11,8 @@ import {
   type Id,
 } from '../../../building-blocks/domain';
 import { Cargo } from './cargo';
-import { EstadoCuenta, type TipoCuenta } from './enums';
-import { CargoDuplicado, CuentaYaCerrada } from './errores';
+import { ConceptoCargo, EstadoCuenta, TipoCuenta } from './enums';
+import { CargoDuplicado, CuentaDeInternacionSinAlta, CuentaYaCerrada } from './errores';
 
 export interface PropsCrearCuenta {
   readonly pacienteId: Id;
@@ -147,6 +147,15 @@ export class Cuenta extends AggregateRoot<Id> {
     }
     this._estado = EstadoCuenta.CERRADA;
     this._updatedAt = ahora;
+  }
+
+  /** Cierre pedido por una persona. El del alta usa `cerrar`, después de cargar los días de cama. */
+  cerrarManualmente(ahora: Date = new Date()): void {
+    const tieneDiasDeCama = this._cargos.some((c) => c.concepto === ConceptoCargo.DIA_CAMA);
+    if (this.tipo === TipoCuenta.INTERNACION && !tieneDiasDeCama) {
+      throw new CuentaDeInternacionSinAlta();
+    }
+    this.cerrar(ahora);
   }
 
   aplicarCobertura(porcentaje: number, ahora: Date = new Date()): void {

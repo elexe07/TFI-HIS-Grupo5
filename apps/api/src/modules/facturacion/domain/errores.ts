@@ -29,6 +29,16 @@ export class CuentaYaCerrada extends Conflicto {
   }
 }
 
+/** Cerrarla antes del alta haría perder los días de cama y los consumos que falten. */
+export class CuentaDeInternacionSinAlta extends Conflicto {
+  constructor() {
+    super(
+      'La cuenta de una internación se cierra con el alta, cuando se cargan los días de cama',
+      'CUENTA_INTERNACION_SIN_ALTA',
+    );
+  }
+}
+
 export class CargoDuplicado extends Conflicto {
   constructor(origenEventoId: string) {
     super(`El evento ${origenEventoId} ya originó un cargo en esta cuenta`, 'CARGO_DUPLICADO');

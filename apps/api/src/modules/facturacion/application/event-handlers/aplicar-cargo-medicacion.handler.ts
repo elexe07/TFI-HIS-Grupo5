@@ -40,6 +40,12 @@ export class AplicarCargoMedicacionHandler {
     const ahora = this.clock.ahora();
 
     const cuenta = await this.resolverCuenta(pacienteId, internacionId, ahora);
+    if (cuenta.pacienteId !== pacienteId) {
+      this.logger.error(
+        `Cargo no aplicado: la cuenta ${cuenta.id} es de otro paciente (evento ${evento.eventoId})`,
+      );
+      return;
+    }
 
     const tarifaBase = await this.tarifaRepo.buscarPorConcepto(ConceptoCargo.MEDICACION);
     const montoBase = tarifaBase ? tarifaBase.monto : 2500;

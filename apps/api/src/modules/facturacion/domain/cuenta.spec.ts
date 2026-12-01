@@ -2,7 +2,7 @@ import { ErrorDeValidacion } from '../../../building-blocks/domain';
 import { Cargo } from './cargo';
 import { Cuenta } from './cuenta';
 import { ConceptoCargo, EstadoCuenta, TipoCuenta } from './enums';
-import { CargoDuplicado, CuentaYaCerrada } from './errores';
+import { CargoDuplicado, CuentaDeInternacionSinAlta, CuentaYaCerrada } from './errores';
 
 describe('Cuenta', () => {
   const pacienteId = '00000000-0000-0000-0000-000000000001';
@@ -119,6 +119,21 @@ describe('Cuenta', () => {
     cuenta.aplicarCobertura(50);
     expect(cuenta.coberturaValidada).toBe(true);
     expect(cuenta.porcentajeCobertura).toBe(50);
+  });
+
+  it('no debería cerrar a mano una cuenta de internación sin los días de cama', () => {
+    const cuenta = Cuenta.abrir({ pacienteId, tipo: TipoCuenta.INTERNACION, referenciaId });
+
+    expect(() => cuenta.cerrarManualmente()).toThrow(CuentaDeInternacionSinAlta);
+    expect(cuenta.estado).toBe(EstadoCuenta.ABIERTA);
+  });
+
+  it('debería cerrar a mano una cuenta de consulta', () => {
+    const cuenta = Cuenta.abrir({ pacienteId, tipo: TipoCuenta.CONSULTA, referenciaId });
+
+    cuenta.cerrarManualmente();
+
+    expect(cuenta.estado).toBe(EstadoCuenta.CERRADA);
   });
 
   it('debería rechazar aplicar cobertura si la cuenta está CERRADA', () => {

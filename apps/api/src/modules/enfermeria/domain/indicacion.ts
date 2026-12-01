@@ -26,6 +26,7 @@ export interface PropsIndicacion {
   readonly programadaPara: Date;
   readonly estado: EstadoIndicacion;
   readonly motivoOmision: string | null;
+  readonly omitidaPor: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -42,6 +43,7 @@ export class Indicacion extends AggregateRoot<Id> {
   readonly programadaPara: Date;
   private _estado: EstadoIndicacion;
   private _motivoOmision: string | null;
+  private _omitidaPor: string | null;
   readonly createdAt: Date;
   private _updatedAt: Date;
 
@@ -54,6 +56,7 @@ export class Indicacion extends AggregateRoot<Id> {
     this.programadaPara = props.programadaPara;
     this._estado = props.estado;
     this._motivoOmision = props.motivoOmision;
+    this._omitidaPor = props.omitidaPor;
     this.createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
   }
@@ -64,6 +67,10 @@ export class Indicacion extends AggregateRoot<Id> {
 
   get motivoOmision(): string | null {
     return this._motivoOmision;
+  }
+
+  get omitidaPor(): string | null {
+    return this._omitidaPor;
   }
 
   get updatedAt(): Date {
@@ -87,6 +94,7 @@ export class Indicacion extends AggregateRoot<Id> {
       programadaPara: props.programadaPara,
       estado: ESTADOS_INDICACION.PENDIENTE,
       motivoOmision: null,
+      omitidaPor: null,
       createdAt: ahora,
       updatedAt: ahora,
     });
@@ -136,7 +144,7 @@ export class Indicacion extends AggregateRoot<Id> {
     return administracion;
   }
 
-  omitir(motivo: string, omitidaEn: Date): void {
+  omitir(motivo: string, omitidaEn: Date, omitidaPor: string): void {
     if (this._estado !== ESTADOS_INDICACION.PENDIENTE) {
       throw new IndicacionNoEstaPendiente(this.id, this._estado);
     }
@@ -147,6 +155,7 @@ export class Indicacion extends AggregateRoot<Id> {
 
     this._estado = ESTADOS_INDICACION.OMITIDA;
     this._motivoOmision = motivo.trim();
+    this._omitidaPor = omitidaPor;
     this._updatedAt = omitidaEn;
   }
 }

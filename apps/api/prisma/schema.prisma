@@ -321,6 +321,7 @@ model Indicacion {
   programadaPara DateTime                  @map("programada_para") @db.Timestamptz
   estado         EstadoIndicacion          @default(PENDIENTE)
   motivoOmision  String?                   @map("motivo_omision")
+  omitidaPor     String?                   @map("omitida_por") @db.Uuid
   createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
   administracion AdministracionMedicacion?

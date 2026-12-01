@@ -9,6 +9,7 @@ export interface IndicacionDto {
   programadaPara: Date;
   estado: string;
   motivoOmision: string | null;
+  omitidaPor: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,6 +23,7 @@ export const mapearIndicacionADto = (indicacion: Indicacion): IndicacionDto => (
   programadaPara: indicacion.programadaPara,
   estado: indicacion.estado,
   motivoOmision: indicacion.motivoOmision,
+  omitidaPor: indicacion.omitidaPor,
   createdAt: indicacion.createdAt,
   updatedAt: indicacion.updatedAt,
 });

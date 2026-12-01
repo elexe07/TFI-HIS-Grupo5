@@ -178,6 +178,7 @@ Cómo se persiste el modelo de cada módulo: tablas, columnas, claves e índices
 | id                      | uuid        | PK                                   |
 | historia_id             | uuid        | FK                                   |
 | evolucion_id            | uuid        | FK → evoluciones, nullable           |
+| internacion_id          | uuid        | nullable; ref → `internaciones`      |
 | medico_id               | uuid        |                                      |
 | medicamento             | text        |                                      |
 | dosis                   | text        | ej. "500 mg"                         |

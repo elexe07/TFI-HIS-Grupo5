@@ -133,6 +133,15 @@ export class AgendaAjena extends Prohibido {
   }
 }
 
+export class VinculacionNoPermitida extends Prohibido {
+  constructor() {
+    super(
+      'Solo quien gestiona usuarios puede vincular una ficha con un usuario del portal',
+      'VINCULACION_NO_PERMITIDA',
+    );
+  }
+}
+
 export class UsuarioIamInvalido extends ErrorDeValidacion {
   constructor(mensaje: string) {
     super(mensaje, 'USUARIO_IAM_INVALIDO');

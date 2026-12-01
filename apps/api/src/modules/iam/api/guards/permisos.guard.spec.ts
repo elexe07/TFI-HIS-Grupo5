@@ -76,4 +76,20 @@ describe('PermisosGuard (IAM-04)', () => {
 
     await expect(guard.canActivate(ctx)).rejects.toThrow(PermisoFaltante);
   });
+
+  it('el administrador también se rige por la matriz: no tiene permisos clínicos', async () => {
+    const admin: UsuarioAutenticado = {
+      ...enfermero,
+      rol: 'ADMINISTRADOR',
+      permisos: [...MATRIZ_PERMISOS.ADMINISTRADOR],
+    };
+    const autorizacion = `Bearer ${await tokens.emitir(admin)}`;
+
+    await expect(guard.canActivate(contexto('soloAutenticado', autorizacion).ctx)).resolves.toBe(
+      true,
+    ); // camas:leer
+    await expect(guard.canActivate(contexto('soloMedicos', autorizacion).ctx)).rejects.toThrow(
+      PermisoFaltante,
+    );
+  });
 });

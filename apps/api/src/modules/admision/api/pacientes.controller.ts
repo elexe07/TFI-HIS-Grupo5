@@ -60,9 +60,15 @@ export class PacientesController {
   @ApiOperation({ summary: 'Registrar un nuevo paciente (ADM-01)' })
   @ApiCreatedResponse({ description: 'Paciente registrado exitosamente' })
   @ApiConflictResponse({ description: 'DOCUMENTO_DUPLICADO' })
-  @ApiForbiddenResponse({ description: 'PERMISO_FALTANTE: requiere pacientes:registrar' })
-  registrar(@Body() dto: RegistrarPacienteDto): Promise<PacienteDto> {
-    return this.registrarPaciente.ejecutar(new RegistrarPacienteCommand(dto));
+  @ApiForbiddenResponse({
+    description:
+      'PERMISO_FALTANTE (pacientes:registrar) o VINCULACION_NO_PERMITIDA (usuarioId exige usuarios:gestionar)',
+  })
+  registrar(
+    @Body() dto: RegistrarPacienteDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<PacienteDto> {
+    return this.registrarPaciente.ejecutar(new RegistrarPacienteCommand(dto, usuario.permisos));
   }
 
   @Get()
@@ -101,7 +107,7 @@ export class PacientesController {
   }
 
   @Patch(':id/usuario')
-  @RequierePermiso(PERMISOS.PACIENTES_REGISTRAR)
+  @RequierePermiso(PERMISOS.USUARIOS_GESTIONAR)
   @ApiOperation({ summary: 'Vincular la ficha con su usuario del portal (rol PACIENTE)' })
   @ApiOkResponse({ description: 'Ficha vinculada' })
   @ApiNotFoundResponse({ description: 'PACIENTE_NO_ENCONTRADO' })

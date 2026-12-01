@@ -7,7 +7,7 @@ import {
   type EventBus,
 } from '../../../../building-blocks/application';
 import { Prohibido } from '../../../../building-blocks/domain';
-import { HistoriaClinicaNoEncontrada } from '../../domain/errores';
+import { HistoriaClinicaNoEncontrada, ReferenciaAjenaAlPaciente } from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import {
   HISTORIA_CLINICA_REPOSITORY,
@@ -41,6 +41,8 @@ export class RegistrarEvolucionHandler implements CasoDeUso<
       );
     }
 
+    await this.verificarReferencias(command);
+
     let historia = await this.repo.buscarPorPacienteId(command.pacienteId);
     if (!historia) {
       const existePaciente = await this.identidad.existePaciente(command.pacienteId);
@@ -64,5 +66,18 @@ export class RegistrarEvolucionHandler implements CasoDeUso<
     await this.bus.publicar(historia.extraerEventos());
 
     return { id: evolucion.id };
+  }
+
+  /** Facturación cobra según el turno o la internación: tienen que ser del paciente. */
+  private async verificarReferencias(command: RegistrarEvolucionCommand): Promise<void> {
+    const { pacienteId, turnoId, internacionId } = command;
+    if (turnoId && (await this.identidad.buscarPacienteIdDelTurno(turnoId)) !== pacienteId) {
+      throw new ReferenciaAjenaAlPaciente('turno');
+    }
+    if (!internacionId) return;
+    const internacion = await this.identidad.buscarInternacion(internacionId);
+    if (internacion?.pacienteId !== pacienteId) {
+      throw new ReferenciaAjenaAlPaciente('internación');
+    }
   }
 }

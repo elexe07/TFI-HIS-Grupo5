@@ -96,6 +96,7 @@ export interface PrescripcionDTO {
 export interface CrearPrescripcionRequest {
   historiaId?: string;
   evolucionId?: string;
+  internacionId?: string;
   medicamento: string;
   dosis: string;
   frecuenciaHoras: number;

@@ -15,61 +15,15 @@ const recursosStore = useRecursosStore();
 const toastStore = useToastStore();
 const authStore = useAuthStore();
 
-// El médico consulta las indicaciones; generarlas, administrarlas u omitirlas es del enfermero.
+// Se generan solas cuando el médico prescribe para una internación. Administrarlas u omitirlas
+// es del enfermero.
 const puedeRegistrar = computed(() => authStore.tienePermiso('enfermeria:registrar'));
 
 const pacienteId = ref('');
 const internacionId = ref('');
-const showGenerarModal = ref(false);
 const showOmitirModal = ref(false);
 const indicacionOmitir = ref<{ id: string; motivo: string } | null>(null);
 const indicacionOmitirMotivo = ref('');
-
-// Form refs for Generar modal
-const medicamento = ref('Amoxicilina');
-const dosis = ref('500 mg');
-const frecuenciaHoras = ref('8');
-const duracionDias = ref('1');
-
-const medicamentosDisponibles = computed(() => {
-  return recursosStore.insumos
-    .filter((i) => Boolean(i.medicamentoAsociado))
-    .map((i) => ({
-      value: i.medicamentoAsociado!,
-      label: `${i.nombre} (Stock: ${i.stockActual})`,
-    }));
-});
-
-watch(medicamento, (nuevoMed) => {
-  if (!nuevoMed) return;
-  const insumo = recursosStore.insumos.find(
-    (i) => i.medicamentoAsociado?.toLowerCase() === nuevoMed.toLowerCase(),
-  );
-  if (insumo) {
-    const matchDosis = insumo.nombre.match(/\d+\s*(mg|g|ml)/i);
-    if (matchDosis) {
-      dosis.value = matchDosis[0];
-    }
-  }
-});
-
-watch(
-  () => recursosStore.insumos,
-  (nuevosInsumos) => {
-    if (nuevosInsumos.length > 0) {
-      const existeActual = nuevosInsumos.some(
-        (i) => i.medicamentoAsociado?.toLowerCase() === medicamento.value.toLowerCase(),
-      );
-      if (!existeActual) {
-        const primeroConMed = nuevosInsumos.find((i) => Boolean(i.medicamentoAsociado));
-        if (primeroConMed?.medicamentoAsociado) {
-          medicamento.value = primeroConMed.medicamentoAsociado;
-        }
-      }
-    }
-  },
-  { immediate: true },
-);
 
 const columns: TableColumn<IndicacionDTO>[] = [
   { key: 'descripcion', label: 'Medicamento y Dosis', sortable: true },
@@ -102,27 +56,6 @@ async function cargarDatos() {
   if (!pacienteId.value) return;
   enfermeriaStore.setContexto(pacienteId.value, internacionId.value ?? undefined);
   await enfermeriaStore.cargarDatos();
-}
-
-async function generarIndicaciones() {
-  try {
-    const idInternacion = internacionId.value.trim() || crypto.randomUUID();
-    await enfermeriaStore.generarIndicaciones({
-      prescripcionId: crypto.randomUUID(),
-      pacienteId: pacienteId.value,
-      internacionId: idInternacion,
-      medicamento: medicamento.value.trim() || 'Amoxicilina',
-      dosis: dosis.value.trim() || '500 mg',
-      frecuenciaHoras: Number(frecuenciaHoras.value) || 8,
-      duracionDias: Number(duracionDias.value) || 1,
-      inicioEn: new Date().toISOString(),
-    });
-    toastStore.success('Indicaciones generadas', 'Dosis programadas correctamente');
-    showGenerarModal.value = false;
-  } catch (err: any) {
-    const msg = err?.response?.data?.mensaje || err?.message || 'Error al generar indicaciones';
-    toastStore.error('Error', msg);
-  }
 }
 
 async function administrar(id: string) {
@@ -203,14 +136,11 @@ onMounted(async () => {
   if (admisionStore.pacientes.length === 0) {
     await admisionStore.cargarPacientes();
   }
-  // Internaciones e insumos son datos de apoyo del formulario (sugerencias). Solo se piden si el
-  // rol puede leerlos, y si fallan la vista sigue con los campos manuales.
+  // Las internaciones son un dato de apoyo del filtro. Solo se piden si el rol puede leerlas, y si
+  // fallan la vista sigue con el campo manual.
   await Promise.allSettled([
     recursosStore.internaciones.length === 0 && authStore.tienePermiso('internaciones:gestionar')
       ? recursosStore.cargarInternaciones()
-      : undefined,
-    recursosStore.insumos.length === 0 && authStore.tienePermiso('insumos:gestionar')
-      ? recursosStore.cargarInsumos()
       : undefined,
   ]);
   if (admisionStore.pacienteSeleccionado) {
@@ -228,27 +158,6 @@ onMounted(async () => {
         <p class="view-subtitle">
           Control de indicaciones programadas, administración y omisión de medicación
         </p>
-      </div>
-      <div class="view-actions">
-        <Button
-          v-if="puedeRegistrar"
-          variant="primary"
-          @click="showGenerarModal = true"
-          :disabled="!pacienteId"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Generar Indicaciones
-        </Button>
       </div>
     </div>
 
@@ -379,47 +288,6 @@ onMounted(async () => {
       </Table>
     </Card>
 
-    <Modal
-      v-model="showGenerarModal"
-      title="Generar Indicaciones desde Prescripción"
-      @close="showGenerarModal = false"
-    >
-      <div class="modal-form">
-        <p class="text-muted mb-md">
-          Esto creará 3 indicaciones (cada 8 horas por 1 día) para el paciente seleccionado.
-        </p>
-        <div class="form-row">
-          <Select
-            v-if="medicamentosDisponibles.length > 0"
-            :model-value="medicamento"
-            @update:model-value="medicamento = $event ? String($event) : ''"
-            :options="medicamentosDisponibles"
-            label="Medicamento (Insumos con Stock)"
-            placeholder="Seleccione medicamento..."
-            required
-          />
-          <Input
-            v-else
-            v-model="medicamento"
-            label="Medicamento"
-            placeholder="Amoxicilina"
-            required
-          />
-          <Input v-model="dosis" label="Dosis" placeholder="500 mg" required />
-        </div>
-        <div class="form-row">
-          <Input v-model="frecuenciaHoras" label="Frecuencia (horas)" type="number" required />
-          <Input v-model="duracionDias" label="Duración (días)" type="number" required />
-        </div>
-        <div class="form-actions">
-          <Button variant="secondary" @click="showGenerarModal = false">Cancelar</Button>
-          <Button variant="primary" @click="generarIndicaciones" :loading="enfermeriaStore.cargando"
-            >Generar</Button
-          >
-        </div>
-      </div>
-    </Modal>
-
     <Modal v-model="showOmitirModal" title="Omitir Indicación" @close="cerrarModalOmitir">
       <div class="modal-form">
         <p class="text-muted mb-md">Debe ingresar el motivo de la omisión.</p>
@@ -462,10 +330,6 @@ onMounted(async () => {
 .view-subtitle {
   margin: var(--space-xs) 0 0;
   color: var(--color-text-secondary);
-}
-
-.view-actions {
-  flex-shrink: 0;
 }
 
 .context-card {

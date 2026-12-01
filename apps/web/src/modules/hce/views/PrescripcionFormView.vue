@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useHceStore } from '@/modules/hce/hce.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useRecursosStore } from '@/modules/recursos/recursos.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import {
   Card,
@@ -22,10 +24,31 @@ import type {
 const route = useRoute();
 const hceStore = useHceStore();
 const admisionStore = useAdmisionStore();
+const recursosStore = useRecursosStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 
 const pacienteId = ref('');
 const showForm = ref(false);
+
+// Con internación activa, la prescripción genera las dosis que administra Enfermería.
+const internacionActiva = computed(() =>
+  recursosStore.internaciones.find(
+    (i) => i.pacienteId === pacienteId.value && i.estado === 'ACTIVA',
+  ),
+);
+const puedeVerInternaciones = computed(() => authStore.tienePermiso('internaciones:gestionar'));
+const errorInternaciones = ref(false);
+
+async function cargarInternaciones() {
+  if (!puedeVerInternaciones.value) return;
+  try {
+    await recursosStore.cargarInternaciones();
+    errorInternaciones.value = false;
+  } catch {
+    errorInternaciones.value = true;
+  }
+}
 
 const form = ref<{
   medicamento: string;
@@ -68,6 +91,12 @@ async function guardarPrescripcion() {
       toastStore.error('Error', 'Seleccione un paciente primero');
       return;
     }
+    // Se vuelve a consultar: el paciente pudo ser internado o dado de alta con la vista abierta.
+    await cargarInternaciones();
+    if (errorInternaciones.value) {
+      toastStore.error('Error', 'No se pudo verificar si el paciente está internado');
+      return;
+    }
     if (!hceStore.historiaActual || hceStore.historiaActual.pacienteId !== pacienteId.value) {
       await hceStore.cargarHistoria(pacienteId.value);
     }
@@ -81,6 +110,7 @@ async function guardarPrescripcion() {
       dosis: form.value.dosis.trim(),
       frecuenciaHoras: parseInt(form.value.frecuenciaHoras, 10) || 8,
       duracionDias: parseInt(form.value.duracionDias, 10) || 7,
+      internacionId: internacionActiva.value?.id,
     };
     await hceStore.crearPrescripcion(request);
     toastStore.success('Prescripción creada', 'Registrada correctamente');
@@ -127,6 +157,7 @@ watch(
 );
 
 onMounted(async () => {
+  await cargarInternaciones();
   if (admisionStore.pacientes.length === 0) {
     await admisionStore.cargarPacientes();
   }
@@ -237,6 +268,18 @@ function getEstadoVariant(
             />
           </div>
 
+          <p class="internacion-aviso">
+            <template v-if="errorInternaciones">
+              No se pudo verificar si el paciente está internado.
+            </template>
+            <template v-else-if="internacionActiva">
+              Paciente internado: las dosis se programan automáticamente para Enfermería.
+            </template>
+            <template v-else>
+              Paciente sin internación activa: no se programan dosis para Enfermería.
+            </template>
+          </p>
+
           <div class="form-actions">
             <Button variant="secondary" type="button" @click="resetForm">Cancelar</Button>
             <Button variant="primary" type="submit" :loading="hceStore.cargando">
@@ -306,6 +349,11 @@ function getEstadoVariant(
 </template>
 
 <style scoped>
+.internacion-aviso {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
 .view-header {
   display: flex;
   align-items: flex-start;

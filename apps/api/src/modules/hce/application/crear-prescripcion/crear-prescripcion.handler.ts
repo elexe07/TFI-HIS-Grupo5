@@ -7,7 +7,11 @@ import {
   type EventBus,
 } from '../../../../building-blocks/application';
 import { Prohibido } from '../../../../building-blocks/domain';
-import { HistoriaClinicaNoEncontrada } from '../../domain/errores';
+import {
+  HistoriaClinicaNoEncontrada,
+  InternacionNoActiva,
+  ReferenciaAjenaAlPaciente,
+} from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import {
   HISTORIA_CLINICA_REPOSITORY,
@@ -41,6 +45,8 @@ export class CrearPrescripcionHandler implements CasoDeUso<
       );
     }
 
+    await this.verificarInternacion(command);
+
     let historia = await this.repo.buscarPorPacienteId(command.pacienteId);
     if (!historia) {
       const existePaciente = await this.identidad.existePaciente(command.pacienteId);
@@ -65,5 +71,15 @@ export class CrearPrescripcionHandler implements CasoDeUso<
     await this.bus.publicar(historia.extraerEventos());
 
     return { id: prescripcion.id };
+  }
+
+  /** Las dosis y sus cargos salen de esta internación: tiene que ser del paciente y estar activa. */
+  private async verificarInternacion(command: CrearPrescripcionCommand): Promise<void> {
+    if (!command.internacionId) return;
+    const internacion = await this.identidad.buscarInternacion(command.internacionId);
+    if (internacion?.pacienteId !== command.pacienteId) {
+      throw new ReferenciaAjenaAlPaciente('internación');
+    }
+    if (!internacion.activa) throw new InternacionNoActiva();
   }
 }

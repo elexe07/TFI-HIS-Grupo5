@@ -19,21 +19,6 @@ export interface IndicacionDTO {
   prescripcion?: PrescripcionDTO;
 }
 
-export interface GenerarIndicacionesRequest {
-  prescripcionId: string;
-  pacienteId: string;
-  internacionId: string;
-  medicamento: string;
-  dosis: string;
-  frecuenciaHoras: number;
-  duracionDias: number;
-  inicioEn: string;
-}
-
-export interface GenerarIndicacionesResponse {
-  generadas: number;
-}
-
 export interface SignosVitalesDTO {
   id: string;
   pacienteId: string;

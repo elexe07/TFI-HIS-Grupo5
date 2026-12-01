@@ -44,6 +44,22 @@ export class ParametroInvalidoHCE extends ErrorDeValidacion {
   }
 }
 
+/** El turno o la internación no existe o es de otro paciente (no se distingue, a propósito). */
+export class ReferenciaAjenaAlPaciente extends ErrorDeValidacion {
+  constructor(referencia: 'turno' | 'internación') {
+    super(
+      `La referencia indicada (${referencia}) no corresponde al paciente`,
+      'HCE_REFERENCIA_AJENA',
+    );
+  }
+}
+
+export class InternacionNoActiva extends Conflicto {
+  constructor() {
+    super('Solo se puede prescribir para una internación activa', 'HCE_INTERNACION_NO_ACTIVA');
+  }
+}
+
 export class AccesoProhibidoHistoria extends Prohibido {
   constructor() {
     super('No tiene permisos para acceder a esta historia clínica', 'HCE_ACCESO_PROHIBIDO');

@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { ADMIN, crearAppDePrueba, loguear } from './app-de-prueba';
+import { DatosDePrueba, type InternacionDePrueba } from './datos-de-prueba';
 
 describe('Atención y Enfermería (e2e)', () => {
   let app: INestApplication;
@@ -15,9 +15,11 @@ describe('Atención y Enfermería (e2e)', () => {
     rol: 'ENFERMERO',
   };
 
-  const pacienteId = randomUUID();
-  const internacionId = randomUUID();
-  const prescripcionId = randomUUID();
+  let datos: DatosDePrueba;
+  let tokenMedico: string;
+  let pacienteId: string;
+  let internacion: InternacionDePrueba;
+  let internacionId: string;
 
   const http = () => request(app.getHttpServer());
 
@@ -33,9 +35,19 @@ describe('Atención y Enfermería (e2e)', () => {
       .expect(201);
 
     tokenEnfermero = await loguear(app, enfermero.email, enfermero.password);
+
+    datos = new DatosDePrueba(app, tokenAdmin);
+    const medico = await datos.medico();
+    tokenMedico = medico.token;
+    pacienteId = await datos.paciente();
+    internacion = await datos.internar(pacienteId, medico.medicoId);
+    internacionId = internacion.id;
   });
 
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await datos.liberar(internacion);
+    await app.close();
+  });
 
   describe('Control de acceso', () => {
     it('sin token rechaza con 401', async () => {
@@ -47,23 +59,35 @@ describe('Atención y Enfermería (e2e)', () => {
     let indicacionParaAdministrarId: string;
     let indicacionParaOmitirId: string;
 
-    it('genera indicaciones a partir de prescripción (ENF-01)', async () => {
-      const res = await http()
-        .post('/api/enfermeria/indicaciones/generar')
-        .set('Authorization', `Bearer ${tokenEnfermero}`)
+    /** Las indicaciones se generan con un evento, después de responder la prescripción. */
+    async function esperarIndicaciones(cantidad: number): Promise<void> {
+      let encontradas = 0;
+      for (let intento = 0; intento < 30; intento++) {
+        const res = await http()
+          .get(`/api/enfermeria/indicaciones?pacienteId=${pacienteId}`)
+          .set('Authorization', `Bearer ${tokenEnfermero}`)
+          .expect(200);
+        encontradas = res.body.length;
+        if (encontradas >= cantidad) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(encontradas).toBe(cantidad);
+    }
+
+    it('la prescripción del médico genera las indicaciones (ENF-01)', async () => {
+      await http()
+        .post(`/api/pacientes/${pacienteId}/historia/prescripciones`)
+        .set('Authorization', `Bearer ${tokenMedico}`)
         .send({
-          prescripcionId,
-          pacienteId,
-          internacionId,
           medicamento: 'Amoxicilina',
           dosis: '500 mg',
           frecuenciaHoras: 8,
           duracionDias: 1,
-          inicioEn: '2026-10-23T08:00:00.000Z',
+          internacionId,
         })
         .expect(201);
 
-      expect(res.body.generadas).toBe(3);
+      await esperarIndicaciones(3);
     });
 
     it('lista las indicaciones generadas (ENF-06)', async () => {

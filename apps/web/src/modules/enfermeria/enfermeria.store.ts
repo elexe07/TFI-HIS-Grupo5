@@ -7,8 +7,6 @@ import { ref, computed } from 'vue';
 import { enfermeriaApi } from './enfermeria.api';
 import type {
   IndicacionDTO,
-  GenerarIndicacionesRequest,
-  GenerarIndicacionesResponse,
   SignosVitalesDTO,
   RegistrarSignosVitalesRequest,
   NotaEnfermeriaDTO,
@@ -156,21 +154,6 @@ export const useEnfermeriaStore = defineStore('enfermeria', () => {
     }
   }
 
-  async function generarIndicaciones(data: GenerarIndicacionesRequest) {
-    cargando.value = true;
-    error.value = null;
-    try {
-      const response: GenerarIndicacionesResponse = await enfermeriaApi.generarIndicaciones(data);
-      await cargarDatos();
-      return response;
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Error al generar indicaciones';
-      throw err;
-    } finally {
-      cargando.value = false;
-    }
-  }
-
   async function administrarIndicacion(id: string) {
     cargando.value = true;
     error.value = null;
@@ -268,7 +251,6 @@ export const useEnfermeriaStore = defineStore('enfermeria', () => {
     // Actions
     setContexto,
     cargarDatos,
-    generarIndicaciones,
     administrarIndicacion,
     omitirIndicacion,
     registrarSignosVitales,

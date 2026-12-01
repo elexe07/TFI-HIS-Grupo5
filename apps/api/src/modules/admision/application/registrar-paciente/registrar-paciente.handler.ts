@@ -6,10 +6,15 @@ import {
   EVENT_BUS,
   type EventBus,
 } from '../../../../building-blocks/application';
-import { ConsultorUsuarioIam } from '../../../iam/public';
+import { ConsultorUsuarioIam, PERMISOS } from '../../../iam/public';
 import { Cobertura } from '../../domain/cobertura';
 import { Documento } from '../../domain/documento';
-import { PacienteYaExiste, UsuarioIamInvalido, UsuarioYaVinculado } from '../../domain/errores';
+import {
+  PacienteYaExiste,
+  UsuarioIamInvalido,
+  UsuarioYaVinculado,
+  VinculacionNoPermitida,
+} from '../../domain/errores';
 import { Paciente } from '../../domain/paciente';
 import { PACIENTE_REPOSITORY, type PacienteRepository } from '../../domain/paciente.repository';
 import { aPacienteDto, type PacienteDto } from '../paciente.dto';
@@ -26,6 +31,11 @@ export class RegistrarPacienteHandler implements CasoDeUso<RegistrarPacienteComm
   ) {}
 
   async ejecutar(command: RegistrarPacienteCommand): Promise<PacienteDto> {
+    // Vincular da acceso a la historia clínica: no alcanza con poder registrar pacientes.
+    if (command.usuarioId && !command.permisosDelActor.includes(PERMISOS.USUARIOS_GESTIONAR)) {
+      throw new VinculacionNoPermitida();
+    }
+
     const documento = Documento.crear(command.tipoDocumento, command.numeroDocumento);
 
     const existente = await this.pacientes.buscarPorDocumento(documento.tipo, documento.numero);

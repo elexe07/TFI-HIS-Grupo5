@@ -198,9 +198,12 @@ export const useHceStore = defineStore('hce', () => {
 
   // Helpers para validaciones en UI
   function verificarAlergia(medicamento: string): boolean {
-    return alergias.value.some((a) =>
-      a.sustancia.toLowerCase().includes(medicamento.toLowerCase()),
-    );
+    const medLower = medicamento.trim().toLowerCase();
+    if (!medLower) return false;
+    return alergias.value.some((a) => {
+      const sustLower = a.sustancia.trim().toLowerCase();
+      return sustLower.length > 0 && (medLower.includes(sustLower) || sustLower.includes(medLower));
+    });
   }
 
   return {

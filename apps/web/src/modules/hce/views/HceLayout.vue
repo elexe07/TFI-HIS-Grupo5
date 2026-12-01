@@ -62,7 +62,7 @@ const PillIcon = {
     <nav class="module-tabs" aria-label="Submódulos de HCE">
       <template v-for="tab in tabs" :key="tab.path">
         <router-link
-          v-if="!tab.permisos || authStore.tieneCualquierPermiso(tab.permisos)"
+          v-if="!tab.permisos || (!authStore.esAdmin && tab.permisos.some((p) => authStore.permisos.includes(p)))"
           :to="tab.path"
           class="module-tab"
           :class="{ active: isActiveTab(tab.path) }"

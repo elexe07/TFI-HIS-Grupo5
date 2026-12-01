@@ -45,4 +45,18 @@ describe('HCE-07: Consultar historia clínica', () => {
       ),
     ).rejects.toThrow('No tiene permisos para acceder');
   });
+
+  it('paciente sin pacienteId resuelto es rechazado (fail-closed)', async () => {
+    await repo.guardar(HistoriaClinica.abrir(pacienteId, ahora));
+
+    const handler = new ConsultarHistoriaHandler(repo);
+    await expect(
+      handler.ejecutar(
+        new ConsultarHistoriaQuery(pacienteId, {
+          id: 'usuario-paciente-sin-ficha',
+          rol: 'PACIENTE',
+        }),
+      ),
+    ).rejects.toThrow('No tiene permisos para acceder');
+  });
 });

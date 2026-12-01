@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { TipoEstudio } from '../../domain/estudio';
 
 export class RegistrarEstudioDto {
@@ -13,17 +14,21 @@ export class RegistrarEstudioDto {
   tipo!: TipoEstudio;
 
   @ApiProperty({ description: 'Descripción del estudio' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
+  @MaxLength(500)
   descripcion!: string;
 
   @ApiProperty({ description: 'Fecha de realización (ISO 8601)' })
-  @IsString()
+  @IsDateString()
   @IsNotEmpty()
   fecha!: string;
 
   @ApiPropertyOptional({ description: 'Resultado del estudio' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   resultado?: string;
 }

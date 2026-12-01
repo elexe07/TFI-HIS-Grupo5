@@ -76,11 +76,22 @@ async function guardarPrescripcion() {
       toastStore.error('Error', 'No se pudo obtener la historia clínica del paciente');
       return;
     }
+    const frecuencia = Number(form.value.frecuenciaHoras);
+    const duracion = Number(form.value.duracionDias);
+    if (!Number.isInteger(frecuencia) || frecuencia < 1 || frecuencia > 32767) {
+      toastStore.error('Dato inválido', 'La frecuencia en horas debe ser un entero positivo');
+      return;
+    }
+    if (!Number.isInteger(duracion) || duracion < 1 || duracion > 32767) {
+      toastStore.error('Dato inválido', 'La duración en días debe ser un entero positivo');
+      return;
+    }
+
     const request: CrearPrescripcionRequest = {
       medicamento: form.value.medicamento.trim(),
       dosis: form.value.dosis.trim(),
-      frecuenciaHoras: parseInt(form.value.frecuenciaHoras, 10) || 8,
-      duracionDias: parseInt(form.value.duracionDias, 10) || 7,
+      frecuenciaHoras: frecuencia,
+      duracionDias: duracion,
     };
     await hceStore.crearPrescripcion(request);
     toastStore.success('Prescripción creada', 'Registrada correctamente');

@@ -17,10 +17,12 @@ import {
 } from '@nestjs/swagger';
 import {
   PERMISOS,
+  type Permiso,
   RequierePermiso,
   UsuarioActual,
   type UsuarioAutenticado,
 } from '../../iam/public';
+import { AccesoProhibidoHistoria } from '../domain/errores';
 import { ConsultarHistoriaQuery } from '../application/consultar-historia/consultar-historia.query';
 import { ConsultarHistoriaHandler } from '../application/consultar-historia/consultar-historia.handler';
 import { CrearPrescripcionCommand } from '../application/crear-prescripcion/crear-prescripcion.command';
@@ -61,11 +63,11 @@ export class HceController {
     @Param('id', ParseUUIDPipe) pacienteId: string,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<HistoriaClinicaDto> {
+    this.verificarPermiso(usuario, PERMISOS.HCE_LEER);
     return this.consultarHistoria.ejecutar(
       new ConsultarHistoriaQuery(pacienteId, {
         id: usuario.id,
         rol: usuario.rol,
-        pacienteId: usuario.rol === 'PACIENTE' ? usuario.id : undefined,
       }),
     );
   }
@@ -80,6 +82,7 @@ export class HceController {
     @Body() dto: RegistrarEvolucionDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<{ id: string }> {
+    this.verificarPermiso(usuario, PERMISOS.HCE_ESCRIBIR);
     return this.registrarEvolucion.ejecutar(
       new RegistrarEvolucionCommand(
         pacienteId,
@@ -103,6 +106,7 @@ export class HceController {
     @Body() dto: RegistrarAlergiaDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<{ id: string }> {
+    this.verificarPermiso(usuario, PERMISOS.HCE_ESCRIBIR);
     return this.registrarAlergia.ejecutar(
       new RegistrarAlergiaCommand(pacienteId, dto.sustancia, dto.severidad, usuario.id),
     );
@@ -118,6 +122,7 @@ export class HceController {
     @Body() dto: RegistrarAntecedenteDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<{ id: string }> {
+    this.verificarPermiso(usuario, PERMISOS.HCE_ESCRIBIR);
     return this.registrarAntecedente.ejecutar(
       new RegistrarAntecedenteCommand(pacienteId, dto.parentesco, dto.condicion, usuario.id),
     );
@@ -133,6 +138,7 @@ export class HceController {
     @Body() dto: CrearPrescripcionDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<{ id: string }> {
+    this.verificarPermiso(usuario, PERMISOS.PRESCRIPCIONES_CREAR);
     return this.crearPrescripcion.ejecutar(
       new CrearPrescripcionCommand(
         pacienteId,
@@ -157,6 +163,7 @@ export class HceController {
     @Body() dto: RegistrarEstudioDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<{ id: string }> {
+    this.verificarPermiso(usuario, PERMISOS.HCE_ESCRIBIR);
     return this.registrarEstudio.ejecutar(
       new RegistrarEstudioCommand(
         pacienteId,
@@ -167,5 +174,15 @@ export class HceController {
         dto.resultado,
       ),
     );
+  }
+
+  /**
+   * Verificación explícita contra los permisos reales del usuario (según permisos.ts),
+   * evitando que roles sin permiso explícito en HCE (como ADMINISTRADOR) accedan al módulo.
+   */
+  private verificarPermiso(usuario: UsuarioAutenticado, permiso: Permiso): void {
+    if (!usuario.permisos.includes(permiso)) {
+      throw new AccesoProhibidoHistoria();
+    }
   }
 }

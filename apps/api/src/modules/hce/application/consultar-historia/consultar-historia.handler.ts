@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CasoDeUso } from '../../../../building-blocks/application';
-import { AccesoProhibidoHistoria } from '../../domain/errores';
+import { AccesoProhibidoHistoria, HistoriaClinicaNoEncontrada } from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import {
   HISTORIA_CLINICA_REPOSITORY,
@@ -20,15 +20,23 @@ export class ConsultarHistoriaHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(query: ConsultarHistoriaQuery): Promise<HistoriaClinicaDto> {
-    // Si es paciente, solo ve su propia historia (HCE-07)
+    // Si es paciente, solo ve su propia historia (HCE-07) - fail-closed
     if (query.usuarioActual.rol === 'PACIENTE') {
-      if (query.usuarioActual.pacienteId && query.usuarioActual.pacienteId !== query.pacienteId) {
+      let pacienteIdReal = query.usuarioActual.pacienteId;
+      if (!pacienteIdReal && this.repo.resolverPacienteIdPorUsuarioId) {
+        pacienteIdReal =
+          (await this.repo.resolverPacienteIdPorUsuarioId(query.usuarioActual.id)) ?? undefined;
+      }
+      if (!pacienteIdReal || pacienteIdReal !== query.pacienteId) {
         throw new AccesoProhibidoHistoria();
       }
     }
 
     let historia = await this.repo.buscarPorPacienteId(query.pacienteId);
     if (!historia) {
+      if (this.repo.existePaciente && !(await this.repo.existePaciente(query.pacienteId))) {
+        throw new HistoriaClinicaNoEncontrada(`para el paciente ${query.pacienteId}`);
+      }
       historia = HistoriaClinica.abrir(query.pacienteId, new Date());
       await this.repo.guardar(historia);
     }

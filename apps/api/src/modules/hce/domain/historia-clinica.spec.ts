@@ -1,5 +1,5 @@
 import { HistoriaClinica } from './historia-clinica';
-import { AlergiaDuplicada, PacienteAlergicoAMedicamento } from './errores';
+import { AlergiaDuplicada, PacienteAlergicoAMedicamento, ParametroInvalidoHCE } from './errores';
 
 describe('HistoriaClinica (Domain)', () => {
   const ahora = new Date('2026-11-04T12:00:00Z');
@@ -63,5 +63,29 @@ describe('HistoriaClinica (Domain)', () => {
     const eventos = historia.extraerEventos();
     expect(eventos).toHaveLength(1);
     expect(eventos[0]!.nombre).toBe('hce.prescripcion-creada');
+  });
+
+  it('debería rechazar alergia con sustancia vacía o solo espacios', () => {
+    const historia = HistoriaClinica.abrir(pacienteId, ahora);
+    expect(() => {
+      historia.registrarAlergia('   ', 'LEVE', ahora, medicoId);
+    }).toThrow(ParametroInvalidoHCE);
+  });
+
+  it('debería rechazar prescripción con frecuencia o duración no entera o <= 0', () => {
+    const historia = HistoriaClinica.abrir(pacienteId, ahora);
+    expect(() => {
+      historia.crearPrescripcion(medicoId, 'Paracetamol', '500 mg', 8.5, 3, ahora);
+    }).toThrow(ParametroInvalidoHCE);
+    expect(() => {
+      historia.crearPrescripcion(medicoId, 'Paracetamol', '500 mg', 8, 0, ahora);
+    }).toThrow(ParametroInvalidoHCE);
+  });
+
+  it('debería rechazar estudio con fecha inválida', () => {
+    const historia = HistoriaClinica.abrir(pacienteId, ahora);
+    expect(() => {
+      historia.registrarEstudio('LABORATORIO', 'Hemograma', new Date('fecha-invalida'), medicoId, ahora);
+    }).toThrow(ParametroInvalidoHCE);
   });
 });

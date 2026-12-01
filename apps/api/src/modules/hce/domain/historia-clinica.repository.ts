@@ -23,4 +23,8 @@ export interface HistoriaClinicaRepository {
   buscarPorPacienteId(pacienteId: string): Promise<HistoriaClinica | null>;
   buscarPorOrigenEventoId(origenEventoId: string): Promise<HistoriaClinica | null>;
   obtenerTriajesPorPaciente?(pacienteId: string): Promise<TriajeInfo[]>;
+  resolverPacienteIdPorUsuarioId?(usuarioId: string): Promise<string | null>;
+  existePaciente?(pacienteId: string): Promise<boolean>;
+  existeTurnoDePaciente?(turnoId: string, pacienteId: string): Promise<boolean>;
+  existeInternacionDePaciente?(internacionId: string, pacienteId: string): Promise<boolean>;
 }

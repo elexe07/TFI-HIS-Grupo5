@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useHceStore } from '@/modules/hce/hce.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import {
   Card,
@@ -26,7 +27,15 @@ const route = useRoute();
 const router = useRouter();
 const hceStore = useHceStore();
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
+
+const puedeEscribirHce = computed(
+  () => !authStore.esAdmin && authStore.permisos.includes('hce:escribir'),
+);
+const puedeCrearPrescripcion = computed(
+  () => !authStore.esAdmin && authStore.permisos.includes('prescripciones:crear'),
+);
 
 const pacienteId = ref('');
 const activeTab = ref<'resumen' | 'alergias' | 'estudios' | 'prescripciones' | 'timeline'>(
@@ -60,6 +69,7 @@ const formEstudio = ref<{
 });
 
 function abrirModalAlergia() {
+  if (!puedeEscribirHce.value) return;
   formAlergia.value = { sustancia: '', severidad: 'LEVE' };
   showAlergiaModal.value = true;
 }
@@ -82,6 +92,7 @@ async function guardarAlergia() {
 }
 
 function abrirModalAntecedente() {
+  if (!puedeEscribirHce.value) return;
   formAntecedente.value = { parentesco: '', condicion: '' };
   showAntecedenteModal.value = true;
 }
@@ -104,6 +115,7 @@ async function guardarAntecedente() {
 }
 
 function abrirModalEstudio() {
+  if (!puedeEscribirHce.value) return;
   formEstudio.value = {
     tipo: 'LABORATORIO',
     descripcion: '',
@@ -118,11 +130,16 @@ async function guardarEstudio() {
     toastStore.error('Campo requerido', 'Ingrese la descripción del estudio');
     return;
   }
+  const fechaEstudio = formEstudio.value.fecha || (new Date().toISOString().split('T')[0] ?? '');
+  if (Number.isNaN(new Date(fechaEstudio).getTime())) {
+    toastStore.error('Fecha inválida', 'Ingrese una fecha válida para el estudio');
+    return;
+  }
   try {
     await hceStore.crearEstudio({
       tipo: formEstudio.value.tipo,
       descripcion: formEstudio.value.descripcion.trim(),
-      fecha: formEstudio.value.fecha || (new Date().toISOString().split('T')[0] ?? ''),
+      fecha: fechaEstudio,
       resultado: formEstudio.value.resultado.trim() || undefined,
     });
     toastStore.success('Estudio guardado', 'Estudio complementario registrado');
@@ -194,11 +211,20 @@ watch(
 );
 
 onMounted(async () => {
+  const idRuta = route.params.pacienteId as string | undefined;
+  if (authStore.esPaciente) {
+    if (idRuta) {
+      pacienteId.value = idRuta;
+    } else if (admisionStore.pacienteSeleccionado) {
+      pacienteId.value = admisionStore.pacienteSeleccionado.id;
+    }
+    return;
+  }
+
   if (admisionStore.pacientes.length === 0) {
     await admisionStore.cargarPacientes();
   }
 
-  const idRuta = route.params.pacienteId as string | undefined;
   if (idRuta) {
     pacienteId.value = idRuta;
   } else if (admisionStore.pacienteSeleccionado) {
@@ -338,7 +364,7 @@ const timelineEventos = computed(() => {
       </div>
     </div>
 
-    <Card class="context-card">
+    <Card v-if="!authStore.esPaciente" class="context-card">
       <div class="context-field">
         <label>Paciente</label>
         <Select
@@ -497,7 +523,7 @@ const timelineEventos = computed(() => {
             <Card class="info-card">
               <div class="card-header-flex">
                 <h3>Antecedentes Familiares</h3>
-                <Button variant="secondary" size="sm" @click="abrirModalAntecedente">
+                <Button v-if="puedeEscribirHce" variant="secondary" size="sm" @click="abrirModalAntecedente">
                   <svg
                     width="14"
                     height="14"
@@ -530,7 +556,7 @@ const timelineEventos = computed(() => {
             <Card class="info-card" v-if="hceStore.evoluciones.length > 0">
               <div class="card-header-flex">
                 <h3>Última Evolución</h3>
-                <Button variant="ghost" size="sm" @click="router.push('/hce/evoluciones')">
+                <Button v-if="puedeEscribirHce" variant="ghost" size="sm" @click="router.push('/hce/evoluciones')">
                   Ver evoluciones
                 </Button>
               </div>
@@ -590,7 +616,7 @@ const timelineEventos = computed(() => {
           <div v-if="hceStore.historiaActual">
             <div class="panel-header">
               <h3>Alergias Registradas</h3>
-              <Button variant="primary" size="sm" @click="abrirModalAlergia">
+              <Button v-if="puedeEscribirHce" variant="primary" size="sm" @click="abrirModalAlergia">
                 <svg
                   width="16"
                   height="16"
@@ -627,7 +653,7 @@ const timelineEventos = computed(() => {
           <div v-if="hceStore.historiaActual">
             <div class="panel-header">
               <h3>Estudios Solicitados</h3>
-              <Button variant="primary" size="sm" @click="abrirModalEstudio">
+              <Button v-if="puedeEscribirHce" variant="primary" size="sm" @click="abrirModalEstudio">
                 <svg
                   width="16"
                   height="16"
@@ -662,7 +688,7 @@ const timelineEventos = computed(() => {
           <div v-if="hceStore.historiaActual">
             <div class="panel-header">
               <h3>Prescripciones</h3>
-              <Button variant="primary" size="sm" @click="router.push('/hce/prescripciones')">
+              <Button v-if="puedeCrearPrescripcion" variant="primary" size="sm" @click="router.push('/hce/prescripciones')">
                 <svg
                   width="16"
                   height="16"

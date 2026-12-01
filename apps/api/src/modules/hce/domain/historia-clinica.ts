@@ -4,7 +4,7 @@ import { AntecedenteFamiliar } from './antecedente-familiar';
 import { Estudio, type TipoEstudio } from './estudio';
 import { Evolucion } from './evolucion';
 import { Prescripcion } from './prescripcion';
-import { AlergiaDuplicada, PacienteAlergicoAMedicamento } from './errores';
+import { AlergiaDuplicada, PacienteAlergicoAMedicamento, ParametroInvalidoHCE } from './errores';
 import { EvolucionRegistrada } from './events/evolucion-registrada';
 import { PrescripcionCreada } from './events/prescripcion-creada';
 
@@ -88,14 +88,19 @@ export class HistoriaClinica extends AggregateRoot {
     ahora: Date,
     registradoPor: string,
   ): Alergia {
-    const yaExiste = this._alergias.some(
-      (a) => a.sustancia.toLowerCase() === sustancia.trim().toLowerCase(),
-    );
-    if (yaExiste) {
-      throw new AlergiaDuplicada(sustancia);
+    const sustanciaLimpia = sustancia.trim();
+    if (!sustanciaLimpia) {
+      throw new ParametroInvalidoHCE('La sustancia alérgena no puede estar vacía');
     }
 
-    const alergia = Alergia.crear(sustancia, severidad, ahora, registradoPor);
+    const yaExiste = this._alergias.some(
+      (a) => a.sustancia.trim().toLowerCase() === sustanciaLimpia.toLowerCase(),
+    );
+    if (yaExiste) {
+      throw new AlergiaDuplicada(sustanciaLimpia);
+    }
+
+    const alergia = Alergia.crear(sustanciaLimpia, severidad, ahora, registradoPor);
     this._alergias.push(alergia);
     return alergia;
   }
@@ -106,6 +111,9 @@ export class HistoriaClinica extends AggregateRoot {
     ahora: Date,
     registradoPor: string,
   ): AntecedenteFamiliar {
+    if (!parentesco.trim() || !condicion.trim()) {
+      throw new ParametroInvalidoHCE('El parentesco y la condición médica son obligatorios');
+    }
     const antecedente = AntecedenteFamiliar.crear(parentesco, condicion, ahora, registradoPor);
     this._antecedentes.push(antecedente);
     return antecedente;
@@ -120,6 +128,9 @@ export class HistoriaClinica extends AggregateRoot {
     turnoId?: string,
     internacionId?: string,
   ): Evolucion {
+    if (!motivo.trim() || !diagnostico.trim()) {
+      throw new ParametroInvalidoHCE('El motivo y el diagnóstico son obligatorios');
+    }
     const evolucion = Evolucion.crear(
       medicoId,
       motivo,
@@ -155,19 +166,30 @@ export class HistoriaClinica extends AggregateRoot {
     evolucionId?: string,
     internacionId?: string,
   ): Prescripcion {
-    // Validar si el paciente es alérgico
-    const tieneAlergia = this._alergias.some(
-      (a) =>
-        medicamento.toLowerCase().includes(a.sustancia.toLowerCase()) ||
-        a.sustancia.toLowerCase().includes(medicamento.toLowerCase()),
-    );
+    const medicamentoLimpio = medicamento.trim();
+    if (!medicamentoLimpio || !dosis.trim()) {
+      throw new ParametroInvalidoHCE('El medicamento y la dosis son obligatorios');
+    }
+    if (!Number.isInteger(frecuenciaHoras) || frecuenciaHoras <= 0) {
+      throw new ParametroInvalidoHCE('La frecuencia en horas debe ser un entero positivo');
+    }
+    if (!Number.isInteger(duracionDias) || duracionDias <= 0) {
+      throw new ParametroInvalidoHCE('La duración en días debe ser un entero positivo');
+    }
+
+    // Validar si el paciente es alérgico (normalizando espacios y mayúsculas)
+    const medLower = medicamentoLimpio.toLowerCase();
+    const tieneAlergia = this._alergias.some((a) => {
+      const sustLower = a.sustancia.trim().toLowerCase();
+      return sustLower.length > 0 && (medLower.includes(sustLower) || sustLower.includes(medLower));
+    });
     if (tieneAlergia) {
-      throw new PacienteAlergicoAMedicamento(medicamento);
+      throw new PacienteAlergicoAMedicamento(medicamentoLimpio);
     }
 
     const prescripcion = Prescripcion.crear(
       medicoId,
-      medicamento,
+      medicamentoLimpio,
       dosis,
       frecuenciaHoras,
       duracionDias,
@@ -180,7 +202,7 @@ export class HistoriaClinica extends AggregateRoot {
       new PrescripcionCreada(
         prescripcion.id,
         this.pacienteId,
-        medicamento,
+        medicamentoLimpio,
         dosis,
         frecuenciaHoras,
         duracionDias,
@@ -200,6 +222,12 @@ export class HistoriaClinica extends AggregateRoot {
     ahora: Date,
     resultado?: string,
   ): Estudio {
+    if (!descripcion.trim()) {
+      throw new ParametroInvalidoHCE('La descripción del estudio es obligatoria');
+    }
+    if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) {
+      throw new ParametroInvalidoHCE('La fecha del estudio es inválida');
+    }
     const estudio = Estudio.crear(tipo, descripcion, fecha, registradoPor, ahora, resultado);
     this._estudios.push(estudio);
     return estudio;

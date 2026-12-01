@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsPositive, IsString, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 
 export class CrearPrescripcionDto {
   @ApiPropertyOptional({ description: 'ID de historia (opcional/ignorado)' })
@@ -8,21 +9,29 @@ export class CrearPrescripcionDto {
   historiaId?: string;
 
   @ApiProperty({ description: 'Nombre del medicamento' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   medicamento!: string;
 
   @ApiProperty({ description: 'Dosis (ej. 500 mg)' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   dosis!: string;
 
   @ApiProperty({ description: 'Frecuencia en horas (ej. 8)' })
-  @IsPositive()
+  @IsInt()
+  @Min(1)
+  @Max(32767)
   frecuenciaHoras!: number;
 
   @ApiProperty({ description: 'Duración en días (ej. 7)' })
-  @IsPositive()
+  @IsInt()
+  @Min(1)
+  @Max(32767)
   duracionDias!: number;
 
   @ApiPropertyOptional({ description: 'ID de evolución que la originó' })

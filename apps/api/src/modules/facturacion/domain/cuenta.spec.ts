@@ -120,4 +120,15 @@ describe('Cuenta', () => {
     expect(cuenta.coberturaValidada).toBe(true);
     expect(cuenta.porcentajeCobertura).toBe(50);
   });
+
+  it('debería rechazar modificar cobertura si la cuenta está CERRADA', () => {
+    const cuenta = Cuenta.abrir({
+      pacienteId,
+      tipo: TipoCuenta.CONSULTA,
+      referenciaId,
+    });
+    cuenta.cerrar();
+
+    expect(() => cuenta.aplicarCobertura(80)).toThrow(CuentaYaCerrada);
+  });
 });

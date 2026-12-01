@@ -27,6 +27,7 @@ export class ReporteFacturacionRepositoryPrisma implements ReporteFacturacionRep
         cuenta: {
           select: {
             pacienteId: true,
+            coberturaValidada: true,
           },
         },
       },
@@ -74,7 +75,9 @@ export class ReporteFacturacionRepositoryPrisma implements ReporteFacturacionRep
       actual.total += Number(cargo.montoTotal);
       mapa.set(conc, actual);
 
-      const osCodigo = pacienteOSMap.get(cargo.cuenta.pacienteId);
+      const osCodigo = cargo.cuenta.coberturaValidada
+        ? pacienteOSMap.get(cargo.cuenta.pacienteId)
+        : null;
       const osNombre = osCodigo ? (osNombreMap.get(osCodigo) ?? osCodigo) : 'Particular';
       const actualOS = mapaOS.get(osNombre) ?? { cantidad: 0, monto: 0 };
       actualOS.cantidad += cargo.cantidad;

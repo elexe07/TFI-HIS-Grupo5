@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { CLOCK, type Clock } from '../../../../building-blocks/application';
 import { MEDICACION_ADMINISTRADA, type MedicacionAdministrada } from '../../../enfermeria/public';
 import { Cargo } from '../../domain/cargo';
@@ -36,10 +36,15 @@ export class AplicarCargoMedicacionHandler {
       return;
     }
 
-    const { pacienteId, internacionId, medicamento } = evento;
+    const { pacienteId, internacionId, medicamento, administracionId } = evento;
     const ahora = this.clock.ahora();
 
-    const cuenta = await this.resolverCuenta(pacienteId, internacionId, ahora);
+    const cuenta = await this.resolverCuenta({
+      pacienteId,
+      internacionId,
+      referenciaAmbulatoriaId: administracionId || evento.eventoId,
+      ahora,
+    });
 
     const tarifaBase = await this.tarifaRepo.buscarPorConcepto(ConceptoCargo.MEDICACION);
     const montoBase = tarifaBase ? tarifaBase.monto : 2500;
@@ -58,7 +63,21 @@ export class AplicarCargoMedicacionHandler {
     });
     cuenta.agregarCargo(cargoMed, ahora);
 
-    // 2. Si es inyectable, agregar cargos por los insumos descartables consumidos
+    this.agregarCargosInsumosDescartables(cuenta, evento, ahora);
+
+    await this.cuentaRepo.guardar(cuenta);
+
+    this.logger.log(
+      `Cargos de medicación e insumos (${medicamento}) aplicados a cuenta [${cuenta.tipo}] ${cuenta.id}`,
+    );
+  }
+
+  private agregarCargosInsumosDescartables(
+    cuenta: Cuenta,
+    evento: MedicacionAdministrada,
+    ahora: Date,
+  ): void {
+    const { medicamento, eventoId } = evento;
     const medLower = medicamento.toLowerCase();
     const esInyectable =
       medLower.includes('inyectable') ||
@@ -67,52 +86,56 @@ export class AplicarCargoMedicacionHandler {
       medLower.includes('dexametasona');
 
     if (esInyectable) {
-      const cargoJeringa = Cargo.crear({
-        cuentaId: cuenta.id,
-        concepto: ConceptoCargo.MEDICACION,
-        descripcion: 'Insumo descartable: Jeringa 5 ml',
-        cantidad: 1,
-        montoUnitario: 800,
-        origenEventoId: randomUUID(),
-        createdAt: ahora,
-      });
-      cuenta.agregarCargo(cargoJeringa, ahora);
-
-      const cargoGasa = Cargo.crear({
-        cuentaId: cuenta.id,
-        concepto: ConceptoCargo.MEDICACION,
-        descripcion: 'Insumo descartable: Gasa estéril (antisepsia)',
-        cantidad: 1,
-        montoUnitario: 500,
-        origenEventoId: randomUUID(),
-        createdAt: ahora,
-      });
-      cuenta.agregarCargo(cargoGasa, ahora);
+      cuenta.agregarCargo(
+        Cargo.crear({
+          cuentaId: cuenta.id,
+          concepto: ConceptoCargo.MEDICACION,
+          descripcion: 'Insumo descartable: Jeringa 5 ml',
+          cantidad: 1,
+          montoUnitario: 800,
+          origenEventoId: this.idDeterministico(eventoId, 'jeringa'),
+          createdAt: ahora,
+        }),
+        ahora,
+      );
+      cuenta.agregarCargo(
+        Cargo.crear({
+          cuentaId: cuenta.id,
+          concepto: ConceptoCargo.MEDICACION,
+          descripcion: 'Insumo descartable: Gasa estéril (antisepsia)',
+          cantidad: 1,
+          montoUnitario: 500,
+          origenEventoId: this.idDeterministico(eventoId, 'gasa'),
+          createdAt: ahora,
+        }),
+        ahora,
+      );
     }
 
-    // 3. Si es curación, agregar cargo por las gasas utilizadas
     if (
       medLower.includes('curacion') ||
       medLower.includes('curación') ||
       medLower.includes('gasa')
     ) {
-      const cargoGasasCuracion = Cargo.crear({
-        cuentaId: cuenta.id,
-        concepto: ConceptoCargo.MEDICACION,
-        descripcion: 'Insumo descartable: Gasas estériles para curación (x2)',
-        cantidad: 2,
-        montoUnitario: 500,
-        origenEventoId: randomUUID(),
-        createdAt: ahora,
-      });
-      cuenta.agregarCargo(cargoGasasCuracion, ahora);
+      cuenta.agregarCargo(
+        Cargo.crear({
+          cuentaId: cuenta.id,
+          concepto: ConceptoCargo.MEDICACION,
+          descripcion: 'Insumo descartable: Gasas estériles para curación (x2)',
+          cantidad: 2,
+          montoUnitario: 500,
+          origenEventoId: this.idDeterministico(eventoId, 'curacion'),
+          createdAt: ahora,
+        }),
+        ahora,
+      );
     }
+  }
 
-    await this.cuentaRepo.guardar(cuenta);
-
-    this.logger.log(
-      `Cargos de medicación e insumos (${medicamento}) aplicados a cuenta [${cuenta.tipo}] ${cuenta.id}`,
-    );
+  private idDeterministico(eventoId: string, sufijo: string): string {
+    const hex = createHash('sha256').update(`${eventoId}:${sufijo}`).digest('hex');
+    const variant = ((parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, '0');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(18, 20)}-${hex.slice(20, 32)}`;
   }
 
   private obtenerPrecioPorInsumo(nombre: string, precioBase: number): number {
@@ -125,11 +148,13 @@ export class AplicarCargoMedicacionHandler {
     return precioBase;
   }
 
-  private async resolverCuenta(
-    pacienteId: string,
-    internacionId: string | undefined,
-    ahora: Date,
-  ): Promise<Cuenta> {
+  private async resolverCuenta(params: {
+    pacienteId: string;
+    internacionId: string | undefined;
+    referenciaAmbulatoriaId: string;
+    ahora: Date;
+  }): Promise<Cuenta> {
+    const { pacienteId, internacionId, referenciaAmbulatoriaId, ahora } = params;
     // Verificar si realmente existe una internación para este paciente en la base de datos
     let existeInternacion = false;
     if (internacionId) {
@@ -172,7 +197,7 @@ export class AplicarCargoMedicacionHandler {
     return Cuenta.abrir({
       pacienteId,
       tipo: TipoCuenta.CONSULTA,
-      referenciaId: pacienteId,
+      referenciaId: referenciaAmbulatoriaId,
       coberturaValidada: cobertura.coberturaValidada,
       porcentajeCobertura: cobertura.porcentajeCobertura,
       ahora,

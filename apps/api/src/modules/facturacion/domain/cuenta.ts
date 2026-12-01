@@ -150,6 +150,9 @@ export class Cuenta extends AggregateRoot<Id> {
   }
 
   aplicarCobertura(porcentaje: number, ahora: Date = new Date()): void {
+    if (this._estado === EstadoCuenta.CERRADA) {
+      throw new CuentaYaCerrada('No se puede modificar la cobertura de una cuenta cerrada');
+    }
     if (porcentaje < 0 || porcentaje > 100) {
       throw new ErrorDeValidacion('El porcentaje de cobertura debe estar entre 0 y 100');
     }

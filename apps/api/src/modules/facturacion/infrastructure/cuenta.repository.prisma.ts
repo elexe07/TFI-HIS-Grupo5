@@ -99,15 +99,11 @@ export class CuentaRepositoryPrisma implements CuentaRepository {
   }
 
   async existeInternacion(internacionId: string): Promise<boolean> {
-    try {
-      const int = await this.prisma.internacion.findUnique({
-        where: { id: internacionId },
-        select: { id: true },
-      });
-      return int !== null;
-    } catch {
-      return false;
-    }
+    const internacion = await this.prisma.internacion.findUnique({
+      where: { id: internacionId },
+      select: { id: true },
+    });
+    return internacion !== null;
   }
 
   private aDominio(fila: FilaCuentaConCargos): Cuenta {

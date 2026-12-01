@@ -34,6 +34,9 @@ export interface CuentaDTO {
   detalles: CargoDTO[];
   pagos: PagoDTO[];
   total: number;
+  totalBruto?: number;
+  totalDescuento?: number;
+  totalAPagar?: number;
   pagado: number;
   saldo: number;
   cobertura?: ObraSocialDTO;

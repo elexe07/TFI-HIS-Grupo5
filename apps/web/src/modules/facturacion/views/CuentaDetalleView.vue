@@ -11,6 +11,7 @@
 import { onMounted, ref, computed, watch } from 'vue';
 import { useFacturacionStore } from '@/modules/facturacion/facturacion.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { useRouter, useRoute } from 'vue-router';
 import { Card, Button, Badge, Table, Modal } from '@/shared/components/ui';
@@ -19,9 +20,12 @@ import type { CuentaDTO, EstadoCuenta } from '@/modules/facturacion/facturacion.
 
 const facturacionStore = useFacturacionStore();
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 const router = useRouter();
 const route = useRoute();
+
+const puedeGestionar = computed(() => authStore.tienePermiso('facturacion:gestionar'));
 
 const cuentaId = computed(() => route.params.id as string);
 const cuenta = ref<CuentaDTO | null>(null);
@@ -258,19 +262,32 @@ watch(
         <div class="resumen-item">
           <div class="resumen-label">Total</div>
           <div class="resumen-value resumen-total">
-            ${{ Number(cuenta.total).toLocaleString('es-AR', { minimumFractionDigits: 2 }) }}
+            ${{
+              Number(cuenta.totalBruto ?? cuenta.total ?? 0).toLocaleString('es-AR', {
+                minimumFractionDigits: 2,
+              })
+            }}
           </div>
         </div>
         <div class="resumen-item">
           <div class="resumen-label">Pagado</div>
           <div class="resumen-value resumen-pagado">
-            ${{ Number(cuenta.pagado).toLocaleString('es-AR', { minimumFractionDigits: 2 }) }}
+            ${{
+              Number(cuenta.pagado ?? cuenta.totalDescuento ?? 0).toLocaleString('es-AR', {
+                minimumFractionDigits: 2,
+              })
+            }}
           </div>
         </div>
         <div class="resumen-item">
           <div class="resumen-label">Saldo</div>
           <div class="resumen-value resumen-saldo">
-            ${{ Number(cuenta.saldo).toLocaleString('es-AR', { minimumFractionDigits: 2 }) }}
+            ${{
+              Number(cuenta.saldo ?? cuenta.totalAPagar ?? cuenta.total ?? 0).toLocaleString(
+                'es-AR',
+                { minimumFractionDigits: 2 },
+              )
+            }}
           </div>
         </div>
         <div class="resumen-item">
@@ -279,7 +296,9 @@ watch(
         </div>
         <div class="resumen-item">
           <div class="resumen-label">% Cobertura</div>
-          <div class="resumen-value">{{ cuenta.coberturaPorcentaje }}%</div>
+          <div class="resumen-value">
+            {{ cuenta.coberturaPorcentaje ?? cuenta.porcentajeCobertura ?? 0 }}%
+          </div>
         </div>
       </div>
 
@@ -289,7 +308,7 @@ watch(
           <div class="card-header-flex">
             <h3>Detalles de la Cuenta</h3>
             <Button
-              v-if="cuenta.estado === 'ABIERTA'"
+              v-if="puedeGestionar && cuenta.estado === 'ABIERTA'"
               variant="primary"
               size="sm"
               @click="showModalPago = true"

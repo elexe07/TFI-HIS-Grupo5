@@ -12,23 +12,8 @@ export class ConsultorDeOcupacionPrisma implements ConsultorDeOcupacion {
   constructor(private readonly prisma: PrismaService) {}
 
   async consultarOcupacion(): Promise<ResumenOcupacion> {
-    try {
-      const camas = await this.prisma.cama.findMany({ select: { estado: true } });
-      if (camas.length > 0) {
-        return this.procesarConteo(camas);
-      }
-    } catch {
-      // Valor de contingencia si no hay conexión o datos
-    }
-
-    return {
-      totalCamas: 20,
-      ocupadas: 12,
-      libres: 5,
-      enLimpieza: 2,
-      bloqueadas: 1,
-      porcentajeOcupacion: 60,
-    };
+    const camas = await this.prisma.cama.findMany({ select: { estado: true } });
+    return this.procesarConteo(camas);
   }
 
   private procesarConteo(camas: { estado: string }[]): ResumenOcupacion {

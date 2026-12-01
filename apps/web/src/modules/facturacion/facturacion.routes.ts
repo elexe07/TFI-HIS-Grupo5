@@ -32,13 +32,19 @@ export const facturacionRoutes: RouteRecordRaw[] = [
         path: 'cobertura',
         name: 'facturacion.cobertura',
         component: () => import('@/modules/facturacion/views/CoberturaView.vue'),
-        meta: { permisos: ['cobertura:validar'] as Permiso[], title: 'Validar Cobertura' },
+        meta: {
+          permisos: ['facturacion:leer', 'cobertura:validar'] as Permiso[],
+          title: 'Validar Cobertura',
+        },
       },
       {
         path: 'reportes',
         name: 'facturacion.reportes',
         component: () => import('@/modules/facturacion/views/ReportesView.vue'),
-        meta: { permisos: ['reportes:leer'] as Permiso[], title: 'Reportes' },
+        meta: {
+          permisos: ['facturacion:leer', 'reportes:leer'] as Permiso[],
+          title: 'Reportes',
+        },
       },
     ],
   },

@@ -25,6 +25,15 @@ export class ValidadorDeCoberturaSimulado implements ValidadorDeCobertura {
     numeroAfiliado: string,
   ): Promise<ResultadoValidacionCobertura> {
     const afiliadoLimpio = numeroAfiliado.trim().toUpperCase();
+    const codigoLimpio = codigoObraSocial.trim().toUpperCase();
+
+    if (!afiliadoLimpio) {
+      return {
+        aprobada: false,
+        porcentajeCobertura: 0,
+        motivoRechazo: 'El número de afiliado es obligatorio',
+      };
+    }
 
     // Regla de simulación: Afiliados con prefijo RECHAZADO o número '0000' se consideran inválidos
     if (afiliadoLimpio.startsWith('RECHAZADO') || afiliadoLimpio === '0000') {
@@ -35,12 +44,12 @@ export class ValidadorDeCoberturaSimulado implements ValidadorDeCobertura {
       };
     }
 
-    const obraSocial = await this.obraSocialRepo.buscarPorCodigo(codigoObraSocial);
+    const obraSocial = await this.obraSocialRepo.buscarPorCodigo(codigoLimpio);
     if (!obraSocial) {
       return {
         aprobada: false,
         porcentajeCobertura: 0,
-        motivoRechazo: `Obra social desconocida o no convenida: ${codigoObraSocial}`,
+        motivoRechazo: `Obra social desconocida o no convenida: ${codigoLimpio}`,
       };
     }
 

@@ -37,6 +37,15 @@ const tiposReporte = [
 ];
 
 async function generarReporte() {
+  if (
+    reporteTipo.value === 'facturacion' &&
+    fechaDesde.value &&
+    fechaHasta.value &&
+    fechaDesde.value > fechaHasta.value
+  ) {
+    toastStore.error('Rango inválido', 'La fecha hasta no puede ser menor a la fecha desde');
+    return;
+  }
   loading.value = true;
   try {
     if (reporteTipo.value === 'facturacion') {
@@ -129,8 +138,14 @@ function exportarOcupacionCSV() {
   downloadCSV(rows, `reporte-ocupacion-${new Date().toISOString().split('T')[0]}.csv`);
 }
 
+function sanitizeCsvCell(value: string): string {
+  const escaped = value.replace(/"/g, '""');
+  const safe = /^[=+\-@\t\r]/.test(escaped) ? `'${escaped}` : escaped;
+  return `"${safe}"`;
+}
+
 function downloadCSV(rows: string[][], filename: string) {
-  const csv = rows.map((row) => row.map((cell) => `"${cell}"`).join(',')).join('\n');
+  const csv = rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

@@ -377,22 +377,23 @@ onMounted(() => {
         <div class="total-section">
           <div class="total-row">
             <span>Subtotal</span>
-            <span>{{ facturacionStore.formatearMonto(cuentaSeleccionada.total) }}</span>
+            <span>{{
+              facturacionStore.formatearMonto(
+                cuentaSeleccionada.totalBruto ?? cuentaSeleccionada.total,
+              )
+            }}</span>
           </div>
           <div class="total-row">
             <span>Cobertura ({{ cuentaSeleccionada.porcentajeCobertura || 0 }}%)</span>
             <span>{{
-              facturacionStore.formatearMonto(
-                (cuentaSeleccionada.total * (cuentaSeleccionada.porcentajeCobertura || 0)) / 100,
-              )
+              facturacionStore.formatearMonto(cuentaSeleccionada.totalDescuento ?? 0)
             }}</span>
           </div>
           <div class="total-row total-final">
             <span>Total a Cobrar</span>
             <span>{{
               facturacionStore.formatearMonto(
-                cuentaSeleccionada.total -
-                  (cuentaSeleccionada.total * (cuentaSeleccionada.porcentajeCobertura || 0)) / 100,
+                cuentaSeleccionada.totalAPagar ?? cuentaSeleccionada.total,
               )
             }}</span>
           </div>

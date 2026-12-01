@@ -70,4 +70,13 @@ describe('ReporteFacturacionHandler', () => {
       }),
     ).rejects.toThrow(ErrorDeValidacion);
   });
+
+  it('debería fallar si el rango excede los 366 días', async () => {
+    await expect(
+      handler.ejecutar({
+        desde: new Date('2025-01-01T00:00:00Z'),
+        hasta: new Date('2026-12-31T23:59:59Z'),
+      }),
+    ).rejects.toThrow(ErrorDeValidacion);
+  });
 });

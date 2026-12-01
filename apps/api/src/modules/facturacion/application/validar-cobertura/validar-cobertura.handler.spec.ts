@@ -1,6 +1,8 @@
+import { ErrorDeValidacion } from '../../../../building-blocks/domain';
 import { RelojFijo } from '../../../../building-blocks/testing';
 import { Cuenta } from '../../domain/cuenta';
 import { TipoCuenta } from '../../domain/enums';
+import { CuentaNoEncontrada, CuentaYaCerrada } from '../../domain/errores';
 import {
   CuentaRepositoryEnMemoria,
   ObraSocialRepositoryEnMemoria,
@@ -56,5 +58,53 @@ describe('ValidarCoberturaHandler', () => {
     expect(res.aprobada).toBe(false);
     expect(res.porcentajeCobertura).toBe(0);
     expect(res.motivoRechazo).toBeDefined();
+  });
+
+  it('debería fallar si la cuenta indicada no existe', async () => {
+    await expect(
+      handler.ejecutar({
+        pacienteId: 'pac-1',
+        codigoObraSocial: 'OSDE',
+        numeroAfiliado: '123456789',
+        cuentaId: 'cuenta-inexistente',
+      }),
+    ).rejects.toThrow(CuentaNoEncontrada);
+  });
+
+  it('debería rechazar si la cuenta pertenece a otro paciente', async () => {
+    const cuentaAjena = Cuenta.abrir({
+      pacienteId: 'pac-2',
+      tipo: TipoCuenta.CONSULTA,
+      referenciaId: 'ref-ajena',
+    });
+    await cuentaRepo.guardar(cuentaAjena);
+
+    await expect(
+      handler.ejecutar({
+        pacienteId: 'pac-1',
+        codigoObraSocial: 'OSDE',
+        numeroAfiliado: '123456789',
+        cuentaId: cuentaAjena.id,
+      }),
+    ).rejects.toThrow(ErrorDeValidacion);
+  });
+
+  it('debería rechazar modificar cobertura si la cuenta está CERRADA', async () => {
+    const cuentaCerrada = Cuenta.abrir({
+      pacienteId: 'pac-1',
+      tipo: TipoCuenta.CONSULTA,
+      referenciaId: 'ref-cerrada',
+    });
+    cuentaCerrada.cerrar();
+    await cuentaRepo.guardar(cuentaCerrada);
+
+    await expect(
+      handler.ejecutar({
+        pacienteId: 'pac-1',
+        codigoObraSocial: 'OSDE',
+        numeroAfiliado: '123456789',
+        cuentaId: cuentaCerrada.id,
+      }),
+    ).rejects.toThrow(CuentaYaCerrada);
   });
 });

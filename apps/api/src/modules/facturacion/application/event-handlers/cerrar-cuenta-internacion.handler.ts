@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { CLOCK, type Clock } from '../../../../building-blocks/application';
 import { PACIENTE_DADO_DE_ALTA, type PacienteDadoDeAlta } from '../../../recursos/public';
@@ -7,6 +7,10 @@ import { Cuenta } from '../../domain/cuenta';
 import { ConceptoCargo, TipoCuenta } from '../../domain/enums';
 import { TarifaNoEncontrada } from '../../domain/errores';
 import { CUENTA_REPOSITORY, type CuentaRepository } from '../../domain/cuenta.repository';
+import {
+  OBRA_SOCIAL_REPOSITORY,
+  type ObraSocialRepository,
+} from '../../domain/obra-social.repository';
 import { TARIFA_REPOSITORY, type TarifaRepository } from '../../domain/tarifa.repository';
 
 @Injectable()
@@ -20,6 +24,9 @@ export class CerrarCuentaInternacionHandler {
     private readonly tarifaRepo: TarifaRepository,
     @Inject(CLOCK)
     private readonly clock: Clock,
+    @Optional()
+    @Inject(OBRA_SOCIAL_REPOSITORY)
+    private readonly obraSocialRepo?: ObraSocialRepository,
   ) {}
 
   @OnEvent(PACIENTE_DADO_DE_ALTA)
@@ -32,14 +39,7 @@ export class CerrarCuentaInternacionHandler {
 
       const { internacionId, pacienteId, ingresoEn, egresoEn } = evento;
       const ahora = this.clock.ahora();
-      const cuenta =
-        (await this.cuentaRepo.buscarPorTipoYReferencia(TipoCuenta.INTERNACION, internacionId)) ??
-        Cuenta.abrir({
-          pacienteId,
-          tipo: TipoCuenta.INTERNACION,
-          referenciaId: internacionId,
-          ahora,
-        });
+      const cuenta = await this.obtenerOAbrirCuenta(internacionId, pacienteId, ahora);
 
       const dias = this.calcularDias(ingresoEn, egresoEn);
       const tarifa = await this.tarifaRepo.buscarPorConcepto(ConceptoCargo.DIA_CAMA);
@@ -71,6 +71,37 @@ export class CerrarCuentaInternacionHandler {
         error,
       );
     }
+  }
+
+  private async obtenerOAbrirCuenta(
+    internacionId: string,
+    pacienteId: string,
+    ahora: Date,
+  ): Promise<Cuenta> {
+    const existente = await this.cuentaRepo.buscarPorTipoYReferencia(
+      TipoCuenta.INTERNACION,
+      internacionId,
+    );
+    if (existente) return existente;
+
+    let porcentajeCobertura: number | null = null;
+    let coberturaValidada = false;
+    const infoOS = this.obraSocialRepo?.buscarPorPacienteId
+      ? await this.obraSocialRepo.buscarPorPacienteId(pacienteId)
+      : null;
+    if (infoOS && infoOS.porcentajeCobertura > 0) {
+      porcentajeCobertura = infoOS.porcentajeCobertura;
+      coberturaValidada = true;
+    }
+
+    return Cuenta.abrir({
+      pacienteId,
+      tipo: TipoCuenta.INTERNACION,
+      referenciaId: internacionId,
+      coberturaValidada,
+      porcentajeCobertura,
+      ahora,
+    });
   }
 
   private calcularDias(ingresoEn: Date, egresoEn: Date): number {

@@ -23,8 +23,15 @@ export class ReporteFacturacionHandler implements CasoDeUso<
   ) {}
 
   async ejecutar(query: ReporteFacturacionQuery): Promise<ReporteFacturacionPeriodo> {
+    if (Number.isNaN(query.desde.getTime()) || Number.isNaN(query.hasta.getTime())) {
+      throw new ErrorDeValidacion('Las fechas del reporte son inválidas');
+    }
     if (query.hasta < query.desde) {
       throw new ErrorDeValidacion('La fecha hasta no puede ser menor a la fecha desde');
+    }
+    const maxRangoMs = 366 * 24 * 60 * 60 * 1000;
+    if (query.hasta.getTime() - query.desde.getTime() > maxRangoMs) {
+      throw new ErrorDeValidacion('El rango máximo permitido para el reporte es de 366 días');
     }
     return this.reporteRepo.generarReporte(query.desde, query.hasta);
   }

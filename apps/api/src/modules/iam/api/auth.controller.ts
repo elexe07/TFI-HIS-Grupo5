@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
@@ -27,8 +28,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Iniciar sesión: devuelve un JWT con rol y permisos' })
   @ApiOkResponse({ description: '{ token, usuario }' })
   @ApiUnauthorizedResponse({ description: 'CREDENCIALES_INVALIDAS' })
-  login(@Body() dto: IniciarSesionDto): Promise<SesionIniciada> {
-    return this.iniciarSesion.ejecutar(new IniciarSesionCommand(dto.email, dto.password));
+  @ApiTooManyRequestsResponse({ description: 'DEMASIADOS_INTENTOS' })
+  login(@Body() dto: IniciarSesionDto, @Ip() ip: string): Promise<SesionIniciada> {
+    return this.iniciarSesion.ejecutar(new IniciarSesionCommand(dto.email, dto.password, ip));
   }
 
   @Get('me')

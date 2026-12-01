@@ -1,4 +1,10 @@
-import { Conflicto, NoAutorizado, NoEncontrado, Prohibido } from '../../../building-blocks/domain';
+import {
+  Conflicto,
+  LimiteExcedido,
+  NoAutorizado,
+  NoEncontrado,
+  Prohibido,
+} from '../../../building-blocks/domain';
 
 export class EmailYaRegistrado extends Conflicto {
   constructor(email: string) {
@@ -10,6 +16,12 @@ export class EmailYaRegistrado extends Conflicto {
 export class CredencialesInvalidas extends NoAutorizado {
   constructor() {
     super('Email o contraseña incorrectos', 'CREDENCIALES_INVALIDAS');
+  }
+}
+
+export class DemasiadosIntentos extends LimiteExcedido {
+  constructor() {
+    super('Demasiados intentos fallidos. Probá de nuevo en unos minutos', 'DEMASIADOS_INTENTOS');
   }
 }
 

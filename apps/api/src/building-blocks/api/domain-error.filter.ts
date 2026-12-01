@@ -8,6 +8,7 @@ const STATUS_POR_TIPO: Record<TipoDeError, HttpStatus> = {
   CONFLICTO: HttpStatus.CONFLICT,
   NO_AUTORIZADO: HttpStatus.UNAUTHORIZED,
   PROHIBIDO: HttpStatus.FORBIDDEN,
+  LIMITE_EXCEDIDO: HttpStatus.TOO_MANY_REQUESTS,
 };
 
 /**

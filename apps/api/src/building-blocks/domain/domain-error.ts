@@ -1,7 +1,7 @@
 /**
  * Errores de dominio. Se lanzan como excepciones (no códigos de error) y el
  * DomainErrorFilter los traduce a HTTP: VALIDACION → 400, NO_ENCONTRADO → 404,
- * CONFLICTO → 409, NO_AUTORIZADO → 401, PROHIBIDO → 403.
+ * CONFLICTO → 409, NO_AUTORIZADO → 401, PROHIBIDO → 403, LIMITE_EXCEDIDO → 429.
  *
  * Cada módulo define sus propios errores extendiendo estas clases:
  *   export class FranjaOcupada extends Conflicto {
@@ -9,7 +9,7 @@
  *   }
  */
 export type TipoDeError =
-  'VALIDACION' | 'NO_ENCONTRADO' | 'CONFLICTO' | 'NO_AUTORIZADO' | 'PROHIBIDO';
+  'VALIDACION' | 'NO_ENCONTRADO' | 'CONFLICTO' | 'NO_AUTORIZADO' | 'PROHIBIDO' | 'LIMITE_EXCEDIDO';
 
 export abstract class DomainError extends Error {
   abstract readonly tipo: TipoDeError;
@@ -51,6 +51,14 @@ export class NoAutorizado extends DomainError {
   readonly tipo = 'NO_AUTORIZADO' as const;
 
   constructor(mensaje = 'No autenticado', codigo = 'NO_AUTORIZADO') {
+    super(mensaje, codigo);
+  }
+}
+
+export class LimiteExcedido extends DomainError {
+  readonly tipo = 'LIMITE_EXCEDIDO' as const;
+
+  constructor(mensaje = 'Demasiados intentos', codigo = 'LIMITE_EXCEDIDO') {
     super(mensaje, codigo);
   }
 }

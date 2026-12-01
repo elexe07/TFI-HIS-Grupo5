@@ -4,6 +4,8 @@ export class IniciarSesionCommand {
   constructor(
     readonly email: string,
     readonly password: string,
+    /** Desde dónde se intenta (IP). */
+    readonly origen: string,
   ) {}
 }
 

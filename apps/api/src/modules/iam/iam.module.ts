@@ -10,6 +10,7 @@ import { AsignarRolHandler } from './application/asignar-rol/asignar-rol.handler
 import { ConsultorUsuarioIam } from './application/consultor-usuario-iam';
 import { IniciarSesionHandler } from './application/iniciar-sesion/iniciar-sesion.handler';
 import { ListarUsuariosHandler } from './application/listar-usuarios/listar-usuarios.handler';
+import { LIMITADOR_DE_INTENTOS } from './application/ports/limitador-de-intentos';
 import { TOKENS } from './application/ports/tokens';
 import { RegistrarUsuarioHandler } from './application/registrar-usuario/registrar-usuario.handler';
 import { PASSWORD_HASHER } from './domain/password-hasher';
@@ -17,6 +18,7 @@ import { ROL_REPOSITORY } from './domain/rol.repository';
 import { USUARIO_REPOSITORY } from './domain/usuario.repository';
 import { BcryptPasswordHasher } from './infrastructure/bcrypt.password-hasher';
 import { JwtTokens } from './infrastructure/jwt.tokens';
+import { LimitadorDeIntentosEnMemoria } from './infrastructure/limitador-de-intentos.en-memoria';
 import { RolRepositoryPrisma } from './infrastructure/rol.repository.prisma';
 import { UsuarioRepositoryPrisma } from './infrastructure/usuario.repository.prisma';
 
@@ -54,6 +56,7 @@ import { UsuarioRepositoryPrisma } from './infrastructure/usuario.repository.pri
     { provide: ROL_REPOSITORY, useClass: RolRepositoryPrisma },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKENS, useClass: JwtTokens },
+    { provide: LIMITADOR_DE_INTENTOS, useClass: LimitadorDeIntentosEnMemoria },
   ],
   exports: [ConsultorUsuarioIam],
 })

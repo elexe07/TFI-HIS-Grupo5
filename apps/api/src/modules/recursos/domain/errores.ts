@@ -18,6 +18,24 @@ export class CamaNoLibre extends Conflicto {
   }
 }
 
+export class OcupacionManualNoPermitida extends Conflicto {
+  constructor() {
+    super(
+      'Una cama solo pasa a OCUPADA al internar a un paciente',
+      'OCUPACION_MANUAL_NO_PERMITIDA',
+    );
+  }
+}
+
+export class CamaConInternacionActiva extends Conflicto {
+  constructor(camaId: string) {
+    super(
+      `La cama '${camaId}' tiene una internación activa: primero hay que dar el alta`,
+      'CAMA_CON_INTERNACION_ACTIVA',
+    );
+  }
+}
+
 export class PacienteYaInternado extends Conflicto {
   constructor(pacienteId: string) {
     super(`El paciente '${pacienteId}' ya posee una internación activa`, 'PACIENTE_YA_INTERNADO');

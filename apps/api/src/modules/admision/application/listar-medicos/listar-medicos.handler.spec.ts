@@ -3,7 +3,7 @@ import { MedicoRepositoryEnMemoria } from '../../testing/medico.repository.en-me
 import { ListarMedicosHandler } from './listar-medicos.handler';
 
 describe('ListarMedicosHandler', () => {
-  it('debería listar todos los médicos', async () => {
+  it('debería listar los médicos, sin el id de usuario si lo pide un paciente', async () => {
     const repo = new MedicoRepositoryEnMemoria();
     const handler = new ListarMedicosHandler(repo);
     const ahora = new Date('2026-10-23T10:00:00Z');
@@ -21,8 +21,12 @@ describe('ListarMedicosHandler', () => {
       ),
     );
 
-    const res = await handler.ejecutar();
-    expect(res).toHaveLength(1);
-    expect(res[0]?.matricula).toBe('M1');
+    const paraPersonal = await handler.ejecutar({ usuarioId: 'u2', esPaciente: false });
+    expect(paraPersonal).toHaveLength(1);
+    expect(paraPersonal[0]).toMatchObject({ matricula: 'M1', usuarioId: 'u1' });
+
+    const paraPaciente = await handler.ejecutar({ usuarioId: 'u3', esPaciente: true });
+    expect(paraPaciente[0]?.matricula).toBe('M1');
+    expect(paraPaciente[0]?.usuarioId).toBeUndefined();
   });
 });

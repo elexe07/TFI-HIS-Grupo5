@@ -27,7 +27,11 @@ export class RegistrarPacienteCommand {
   readonly obraSocialCodigo: string | null;
   readonly numeroAfiliado: string | null;
 
-  constructor(datos: RegistrarPacienteDatos) {
+  /** Sin los permisos del actor no se puede vincular un usuario (por defecto, ninguno). */
+  constructor(
+    datos: RegistrarPacienteDatos,
+    readonly permisosDelActor: readonly string[] = [],
+  ) {
     this.usuarioId = datos.usuarioId ?? null;
     this.tipoDocumento = datos.tipoDocumento;
     this.numeroDocumento = datos.numeroDocumento;

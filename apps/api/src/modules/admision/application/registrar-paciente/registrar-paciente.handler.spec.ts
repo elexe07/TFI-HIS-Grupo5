@@ -1,5 +1,11 @@
 import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
-import { PacienteYaExiste, UsuarioIamInvalido, UsuarioYaVinculado } from '../../domain/errores';
+import { PERMISOS } from '../../../iam/public';
+import {
+  PacienteYaExiste,
+  UsuarioIamInvalido,
+  UsuarioYaVinculado,
+  VinculacionNoPermitida,
+} from '../../domain/errores';
 import { EVENTO_PACIENTE_REGISTRADO } from '../../domain/events/paciente-registrado';
 import { Sexo, TipoDocumento } from '../../domain/tipos';
 import { consultorUsuarioIamFalso } from '../../testing/consultor-usuario-iam.falso';
@@ -29,6 +35,8 @@ describe('RegistrarPacienteHandler (ADM-01)', () => {
       }),
     );
   });
+
+  const permisosAdmin = [PERMISOS.PACIENTES_REGISTRAR, PERMISOS.USUARIOS_GESTIONAR];
 
   const datosValidos = {
     tipoDocumento: TipoDocumento.DNI,
@@ -71,24 +79,34 @@ describe('RegistrarPacienteHandler (ADM-01)', () => {
 
   it('registra la ficha ya vinculada al usuario del portal', async () => {
     const res = await handler.ejecutar(
-      new RegistrarPacienteCommand({ ...datosValidos, usuarioId: 'usuario-1' }),
+      new RegistrarPacienteCommand({ ...datosValidos, usuarioId: 'usuario-1' }, permisosAdmin),
     );
 
     expect(res.usuarioId).toBe('usuario-1');
   });
 
+  it('quien solo puede registrar pacientes no puede vincular un usuario en el alta', async () => {
+    await expect(
+      handler.ejecutar(
+        new RegistrarPacienteCommand({ ...datosValidos, usuarioId: 'usuario-1' }, [
+          PERMISOS.PACIENTES_REGISTRAR,
+        ]),
+      ),
+    ).rejects.toThrow(VinculacionNoPermitida);
+    expect(bus.nombres()).toHaveLength(0);
+  });
+
   it('un usuario del portal no puede quedar vinculado a dos fichas', async () => {
     await handler.ejecutar(
-      new RegistrarPacienteCommand({ ...datosValidos, usuarioId: 'usuario-1' }),
+      new RegistrarPacienteCommand({ ...datosValidos, usuarioId: 'usuario-1' }, permisosAdmin),
     );
 
     await expect(
       handler.ejecutar(
-        new RegistrarPacienteCommand({
-          ...datosValidos,
-          numeroDocumento: '40999888',
-          usuarioId: 'usuario-1',
-        }),
+        new RegistrarPacienteCommand(
+          { ...datosValidos, numeroDocumento: '40999888', usuarioId: 'usuario-1' },
+          permisosAdmin,
+        ),
       ),
     ).rejects.toThrow(UsuarioYaVinculado);
   });
@@ -97,7 +115,9 @@ describe('RegistrarPacienteHandler (ADM-01)', () => {
     'rechaza un usuario que no es un PACIENTE activo en IAM (%s)',
     async (usuarioId) => {
       await expect(
-        handler.ejecutar(new RegistrarPacienteCommand({ ...datosValidos, usuarioId })),
+        handler.ejecutar(
+          new RegistrarPacienteCommand({ ...datosValidos, usuarioId }, permisosAdmin),
+        ),
       ).rejects.toThrow(UsuarioIamInvalido);
       expect(bus.nombres()).toHaveLength(0);
     },

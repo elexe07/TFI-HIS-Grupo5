@@ -1,5 +1,6 @@
 import { Prohibido } from '../../../../building-blocks/domain';
 import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
+import { ReferenciaAjenaAlPaciente } from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import { HistoriaClinicaRepositoryEnMemoria, IdentidadClinicaEnMemoria } from '../../testing';
 import { RegistrarEvolucionCommand } from './registrar-evolucion.command';
@@ -20,6 +21,12 @@ describe('HCE-02: Registrar evolución (inmutable, emite EvolucionRegistrada)', 
     repo = new HistoriaClinicaRepositoryEnMemoria();
     identidad = new IdentidadClinicaEnMemoria();
     identidad.registrarMedico(usuarioMedicoId, medicoId);
+    identidad.registrarTurno('turno-1', pacienteId);
+    identidad.registrarTurno('turno-ajeno', 'otro-paciente');
+    identidad.registrarInternacion('internacion-ajena', {
+      pacienteId: 'otro-paciente',
+      activa: true,
+    });
     bus = new EventBusEnMemoria();
     reloj = new RelojFijo(ahora);
   });
@@ -51,5 +58,27 @@ describe('HCE-02: Registrar evolución (inmutable, emite EvolucionRegistrada)', 
     expect(res.id).toBeDefined();
     expect(bus.publicados).toHaveLength(1);
     expect(bus.publicados[0]?.nombre).toBe('hce.evolucion-registrada');
+  });
+
+  it.each([
+    ['turno', 'turno-ajeno', undefined],
+    ['internación', undefined, 'internacion-ajena'],
+  ])('debería rechazar un %s de otro paciente', async (_caso, turnoId, internacionId) => {
+    await repo.guardar(HistoriaClinica.abrir(pacienteId, ahora));
+
+    await expect(
+      new RegistrarEvolucionHandler(repo, identidad, bus, reloj).ejecutar(
+        new RegistrarEvolucionCommand(
+          pacienteId,
+          usuarioMedicoId,
+          'Control',
+          'Sin novedades',
+          undefined,
+          turnoId,
+          internacionId,
+        ),
+      ),
+    ).rejects.toThrow(ReferenciaAjenaAlPaciente);
+    expect(bus.publicados).toHaveLength(0);
   });
 });

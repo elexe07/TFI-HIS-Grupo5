@@ -27,11 +27,6 @@ import {
 } from '../../iam/public';
 import { AdministrarMedicacionCommand } from '../application/administrar-medicacion/administrar-medicacion.command';
 import { AdministrarMedicacionHandler } from '../application/administrar-medicacion/administrar-medicacion.handler';
-import {
-  GenerarIndicacionesCommand,
-  type GenerarIndicacionesResultado,
-} from '../application/generar-indicaciones/generar-indicaciones.command';
-import { GenerarIndicacionesHandler } from '../application/generar-indicaciones/generar-indicaciones.handler';
 import { ListarIndicacionesHandler } from '../application/listar-indicaciones/listar-indicaciones.handler';
 import { ListarIndicacionesQuery } from '../application/listar-indicaciones/listar-indicaciones.query';
 import {
@@ -52,7 +47,6 @@ import type { AdministracionMedicacionDto } from '../application/administracion-
 import type { IndicacionDto } from '../application/indicacion.dto';
 import type { NotaEnfermeriaDto } from '../application/nota-enfermeria.dto';
 import type { SignosVitalesDto } from '../application/signos-vitales.dto';
-import { GenerarIndicacionesDto } from './dto/generar-indicaciones.dto';
 import { ListarFiltrosDto } from './dto/listar-filtros.dto';
 import { ListarIndicacionesDto } from './dto/listar-indicaciones.dto';
 import { OmitirIndicacionDto } from './dto/omitir-indicacion.dto';
@@ -66,7 +60,6 @@ import { RegistrarSignosVitalesDto } from './dto/registrar-signos-vitales.dto';
 export class EnfermeriaController {
   // eslint-disable-next-line max-params
   constructor(
-    private readonly generarIndicaciones: GenerarIndicacionesHandler,
     private readonly listarIndicacionesHandler: ListarIndicacionesHandler,
     private readonly administrarMedicacionHandler: AdministrarMedicacionHandler,
     private readonly omitirIndicacionHandler: OmitirIndicacionHandler,
@@ -75,26 +68,6 @@ export class EnfermeriaController {
     private readonly registrarNotaHandler: RegistrarNotaEnfermeriaHandler,
     private readonly listarNotasHandler: ListarNotasEnfermeriaHandler,
   ) {}
-
-  @Post('indicaciones/generar')
-  @HttpCode(HttpStatus.CREATED)
-  @RequierePermiso(PERMISOS.ENFERMERIA_REGISTRAR)
-  @ApiOperation({ summary: 'Generar indicaciones a partir de prescripción (manual o test)' })
-  @ApiCreatedResponse({ description: 'Indicaciones generadas' })
-  generar(@Body() dto: GenerarIndicacionesDto): Promise<GenerarIndicacionesResultado> {
-    return this.generarIndicaciones.ejecutar(
-      new GenerarIndicacionesCommand({
-        prescripcionId: dto.prescripcionId,
-        pacienteId: dto.pacienteId,
-        internacionId: dto.internacionId,
-        medicamento: dto.medicamento,
-        dosis: dto.dosis,
-        frecuenciaHoras: dto.frecuenciaHoras,
-        duracionDias: dto.duracionDias,
-        inicioEn: new Date(dto.inicioEn),
-      }),
-    );
-  }
 
   @Get('indicaciones')
   @RequierePermiso(PERMISOS.ENFERMERIA_LEER)

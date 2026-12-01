@@ -1,5 +1,6 @@
 import { Prohibido } from '../../../../building-blocks/domain';
 import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
+import { InternacionNoActiva, ReferenciaAjenaAlPaciente } from '../../domain/errores';
 import { HistoriaClinica } from '../../domain/historia-clinica';
 import { HistoriaClinicaRepositoryEnMemoria, IdentidadClinicaEnMemoria } from '../../testing';
 import { CrearPrescripcionCommand } from './crear-prescripcion.command';
@@ -65,5 +66,44 @@ describe('HCE-05: Crear prescripción (bloquea si hay alergia)', () => {
     expect(res.id).toBeDefined();
     expect(bus.publicados).toHaveLength(1);
     expect(bus.publicados[0]?.nombre).toBe('hce.prescripcion-creada');
+  });
+
+  describe('con internación', () => {
+    const prescribirEn = async (internacionId: string) => {
+      await repo.guardar(HistoriaClinica.abrir(pacienteId, ahora));
+      return new CrearPrescripcionHandler(repo, identidad, bus, reloj).ejecutar(
+        new CrearPrescripcionCommand(
+          pacienteId,
+          usuarioMedicoId,
+          'Loratadina',
+          '10 mg',
+          24,
+          10,
+          undefined,
+          internacionId,
+        ),
+      );
+    };
+
+    beforeEach(() => {
+      identidad.registrarInternacion('propia', { pacienteId, activa: true });
+      identidad.registrarInternacion('finalizada', { pacienteId, activa: false });
+      identidad.registrarInternacion('ajena', { pacienteId: 'otro-paciente', activa: true });
+    });
+
+    it('debería prescribir para una internación activa del paciente', async () => {
+      await expect(prescribirEn('propia')).resolves.toHaveProperty('id');
+      expect(bus.publicados).toHaveLength(1);
+    });
+
+    it.each(['ajena', 'inexistente'])('debería rechazar una internación %s', async (id) => {
+      await expect(prescribirEn(id)).rejects.toThrow(ReferenciaAjenaAlPaciente);
+      expect(bus.publicados).toHaveLength(0);
+    });
+
+    it('debería rechazar una internación finalizada', async () => {
+      await expect(prescribirEn('finalizada')).rejects.toThrow(InternacionNoActiva);
+      expect(bus.publicados).toHaveLength(0);
+    });
   });
 });

@@ -1,9 +1,22 @@
-import type { IdentidadClinicaPort } from '../application/ports/identidad-clinica.port';
+import type {
+  IdentidadClinicaPort,
+  InternacionDePaciente,
+} from '../application/ports/identidad-clinica.port';
 
 export class IdentidadClinicaEnMemoria implements IdentidadClinicaPort {
   private readonly pacientesPorUsuario = new Map<string, string>();
   private readonly medicosPorUsuario = new Map<string, string>();
   private readonly pacientesExistentes = new Set<string>();
+  private readonly internaciones = new Map<string, InternacionDePaciente>();
+  private readonly turnos = new Map<string, string>();
+
+  registrarInternacion(id: string, internacion: InternacionDePaciente): void {
+    this.internaciones.set(id, internacion);
+  }
+
+  registrarTurno(id: string, pacienteId: string): void {
+    this.turnos.set(id, pacienteId);
+  }
 
   registrarPaciente(usuarioId: string, pacienteId: string): void {
     this.pacientesPorUsuario.set(usuarioId, pacienteId);
@@ -28,5 +41,13 @@ export class IdentidadClinicaEnMemoria implements IdentidadClinicaPort {
 
   existePaciente(pacienteId: string): Promise<boolean> {
     return Promise.resolve(this.pacientesExistentes.has(pacienteId));
+  }
+
+  buscarInternacion(internacionId: string): Promise<InternacionDePaciente | null> {
+    return Promise.resolve(this.internaciones.get(internacionId) ?? null);
+  }
+
+  buscarPacienteIdDelTurno(turnoId: string): Promise<string | null> {
+    return Promise.resolve(this.turnos.get(turnoId) ?? null);
   }
 }

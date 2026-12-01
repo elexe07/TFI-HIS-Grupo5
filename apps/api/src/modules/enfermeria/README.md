@@ -43,7 +43,9 @@ Control de signos vitales, administración de medicación prescrita, ejecución 
 - `GET /api/enfermeria/signos-vitales?pacienteId=&internacionId=` (`enfermeria:leer`)
 - `POST /api/enfermeria/notas` (`enfermeria:registrar`)
 - `GET /api/enfermeria/notas?pacienteId=&internacionId=` (`enfermeria:leer`)
-- `POST /api/enfermeria/indicaciones/generar` (`enfermeria:registrar`)
+
+Las indicaciones no se crean por HTTP: se generan con el evento `hce.prescripcion-creada`, cuando el
+médico prescribe para una internación activa.
 
 ## UI Frontend (Vue)
 

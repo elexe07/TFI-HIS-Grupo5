@@ -5,8 +5,6 @@ import { get, post } from '@/shared/http/client';
 import type {
   EstadoIndicacion,
   IndicacionDTO,
-  GenerarIndicacionesRequest,
-  GenerarIndicacionesResponse,
   SignosVitalesDTO,
   RegistrarSignosVitalesRequest,
   AdministracionMedicacionDTO,
@@ -18,8 +16,6 @@ export const enfermeriaApi = {
   // Indicaciones
   listarIndicaciones: (params: { pacienteId: string; estado?: EstadoIndicacion }) =>
     get<IndicacionDTO[]>('/enfermeria/indicaciones', { params }),
-  generarIndicaciones: (data: GenerarIndicacionesRequest) =>
-    post<GenerarIndicacionesResponse>('/enfermeria/indicaciones/generar', data),
   administrarIndicacion: (id: string) =>
     post<AdministracionMedicacionDTO>(`/enfermeria/indicaciones/${id}/administrar`),
   omitirIndicacion: (id: string, motivo: string) =>

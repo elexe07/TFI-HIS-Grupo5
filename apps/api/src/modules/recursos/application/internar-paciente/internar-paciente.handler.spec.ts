@@ -1,10 +1,11 @@
-import { EventBusEnMemoria } from '../../../../building-blocks/testing';
+import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
 import {
   Cama,
   CamaNoEncontrada,
   CamaNoLibre,
   EstadoCama,
   EstadoInternacion,
+  FechaFueraDeRango,
   PacienteInternado,
   PacienteYaInternado,
 } from '../../domain';
@@ -36,7 +37,12 @@ describe('InternarPacienteHandler (REC-01)', () => {
     camas = new CamaRepositoryEnMemoria();
     internaciones = new InternacionRepositoryEnMemoria();
     eventBus = new EventBusEnMemoria();
-    handler = new InternarPacienteHandler(camas, internaciones, eventBus);
+    handler = new InternarPacienteHandler(
+      camas,
+      internaciones,
+      eventBus,
+      new RelojFijo(new Date('2026-10-23T11:00:00Z')),
+    );
 
     await camas.guardar(
       Cama.reconstituir({
@@ -83,6 +89,19 @@ describe('InternarPacienteHandler (REC-01)', () => {
 
     await expect(handler.ejecutar(comandoValido())).rejects.toThrow(CamaNoLibre);
   });
+
+  it.each(['2026-09-23T10:00:00Z', '2026-10-24T10:00:00Z'])(
+    'rechaza un ingreso futuro o demasiado viejo (%s) sin ocupar la cama',
+    async (ingreso) => {
+      await expect(
+        handler.ejecutar(
+          new InternarPacienteCommand({ ...comandoValido(), ingresoEn: new Date(ingreso) }),
+        ),
+      ).rejects.toThrow(FechaFueraDeRango);
+
+      expect((await camas.buscarPorId(camaId))?.estado).toBe(EstadoCama.LIBRE);
+    },
+  );
 
   it('falla con CamaNoEncontrada si la cama no existe', async () => {
     const cmd = new InternarPacienteCommand({

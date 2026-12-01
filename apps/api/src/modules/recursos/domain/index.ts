@@ -4,6 +4,7 @@ export * from './errores';
 export * from './events/paciente-dado-de-alta';
 export * from './events/paciente-internado';
 export * from './eventos-procesados.repository';
+export * from './fecha-declarada';
 export * from './habitacion';
 export * from './habitacion.repository';
 export * from './insumo';

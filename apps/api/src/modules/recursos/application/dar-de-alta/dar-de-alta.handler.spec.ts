@@ -1,8 +1,9 @@
-import { EventBusEnMemoria } from '../../../../building-blocks/testing';
+import { EventBusEnMemoria, RelojFijo } from '../../../../building-blocks/testing';
 import {
   Cama,
   EstadoCama,
   EstadoInternacion,
+  FechaFueraDeRango,
   Internacion,
   InternacionNoEncontrada,
   InternacionYaFinalizada,
@@ -29,7 +30,12 @@ describe('DarDeAltaHandler (REC-02)', () => {
     camas = new CamaRepositoryEnMemoria();
     internaciones = new InternacionRepositoryEnMemoria();
     eventBus = new EventBusEnMemoria();
-    handler = new DarDeAltaHandler(internaciones, camas, eventBus);
+    handler = new DarDeAltaHandler(
+      internaciones,
+      camas,
+      eventBus,
+      new RelojFijo(new Date('2026-10-23T15:00:00Z')),
+    );
 
     await camas.guardar(
       Cama.reconstituir({
@@ -69,6 +75,26 @@ describe('DarDeAltaHandler (REC-02)', () => {
     expect(ev.internacionId).toBe(internacionId);
     expect(ev.pacienteId).toBe(pacienteId);
     expect(ev.egresoEn).toEqual(egresoEn);
+  });
+
+  it.each(['2026-10-20T10:00:00Z', '2026-10-25T10:00:00Z'])(
+    'rechaza un egreso futuro o demasiado viejo (%s) sin dar el alta',
+    async (egreso) => {
+      await expect(
+        handler.ejecutar(new DarDeAltaCommand({ internacionId, egresoEn: new Date(egreso) })),
+      ).rejects.toThrow(FechaFueraDeRango);
+
+      expect((await internaciones.buscarPorId(internacionId))?.estado).toBe(
+        EstadoInternacion.ACTIVA,
+      );
+      expect(eventBus.publicados).toHaveLength(0);
+    },
+  );
+
+  it('sin fecha usa la del servidor', async () => {
+    const dto = await handler.ejecutar(new DarDeAltaCommand({ internacionId }));
+
+    expect(dto.egresoEn).toBe('2026-10-23T15:00:00.000Z');
   });
 
   it('falla con InternacionNoEncontrada si la internación no existe', async () => {

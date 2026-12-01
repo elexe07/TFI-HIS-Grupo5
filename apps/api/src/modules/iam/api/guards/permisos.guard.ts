@@ -20,6 +20,7 @@ import type { RequestConUsuario } from '../request-con-usuario';
  *   1. si el endpoint es @Publico() → pasa;
  *   2. si no hay Bearer token válido → 401 TOKEN_INVALIDO;
  *   3. si el endpoint tiene @RequierePermiso(p) y el usuario no lo tiene → 403 PERMISO_FALTANTE.
+ * Ningún rol saltea el paso 3: el administrador también se rige por la matriz de permisos.
  * Los errores son de dominio, así el body tiene el mismo formato que el resto de la API.
  */
 @Injectable()
@@ -37,11 +38,7 @@ export class PermisosGuard implements CanActivate {
     request.usuario = await this.autenticar(request);
 
     const permiso = this.metadato<Permiso>(ctx, PERMISO_REQUERIDO);
-    if (
-      permiso &&
-      request.usuario.rol !== 'ADMINISTRADOR' &&
-      !request.usuario.permisos.includes(permiso)
-    ) {
+    if (permiso && !request.usuario.permisos.includes(permiso)) {
       throw new PermisoFaltante(permiso);
     }
     return true;

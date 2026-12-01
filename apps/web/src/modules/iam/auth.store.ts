@@ -35,16 +35,14 @@ export const useAuthStore = defineStore(
     const esRecepcionista = computed(() => rol.value === 'RECEPCIONISTA');
     const esPaciente = computed(() => rol.value === 'PACIENTE');
 
-    const tienePermiso = computed(
-      () => (permiso: Permiso) => esAdmin.value || permisos.value.includes(permiso),
-    );
+    const tienePermiso = computed(() => (permiso: Permiso) => permisos.value.includes(permiso));
     const tieneCualquierPermiso = computed(
       () => (permisosRequeridos: Permiso[]) =>
-        esAdmin.value || permisosRequeridos.some((p) => permisos.value.includes(p)),
+        permisosRequeridos.some((p) => permisos.value.includes(p)),
     );
     const tieneTodosLosPermisos = computed(
       () => (permisosRequeridos: Permiso[]) =>
-        esAdmin.value || permisosRequeridos.every((p) => permisos.value.includes(p)),
+        permisosRequeridos.every((p) => permisos.value.includes(p)),
     );
 
     // --- ACTIONS ---

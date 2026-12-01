@@ -1,5 +1,6 @@
 import { RelojFijo } from '../../../../building-blocks/testing';
 import { EvolucionRegistrada } from '../../../hce/public';
+import { Cuenta } from '../../domain/cuenta';
 import { ConceptoCargo, TipoCuenta } from '../../domain/enums';
 import {
   CuentaRepositoryEnMemoria,
@@ -39,6 +40,24 @@ describe('AplicarCargoConsultaHandler', () => {
     expect(primerCargo.concepto).toBe(ConceptoCargo.CONSULTA);
     expect(primerCargo.montoUnitario).toBe(15000); // Tarifa seed
     expect(cuenta!.calcularTotalBruto()).toBe(15000);
+  });
+
+  it('no debería cargar la consulta en la cuenta de otro paciente', async () => {
+    await cuentaRepo.guardar(
+      Cuenta.abrir({ pacienteId: 'pac-2', tipo: TipoCuenta.CONSULTA, referenciaId: 'turno-1' }),
+    );
+
+    await handler.manejar(
+      new EvolucionRegistrada({
+        evolucionId: 'evo-1',
+        pacienteId: 'pac-1',
+        medicoId: 'med-1',
+        turnoId: 'turno-1',
+      }),
+    );
+
+    const cuenta = await cuentaRepo.buscarPorTipoYReferencia(TipoCuenta.CONSULTA, 'turno-1');
+    expect(cuenta!.cargos).toHaveLength(0);
   });
 
   it('debería ser idempotente si el mismo evento se despacha dos veces', async () => {

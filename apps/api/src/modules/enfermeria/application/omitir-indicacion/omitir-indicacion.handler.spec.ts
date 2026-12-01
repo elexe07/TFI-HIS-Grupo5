@@ -20,7 +20,7 @@ describe('OmitirIndicacionHandler', () => {
     handler = new OmitirIndicacionHandler(repo, reloj);
   });
 
-  it('omite la indicación guardando el motivo y fecha', async () => {
+  it('omite la indicación guardando el motivo, la fecha y quién la omitió', async () => {
     const indicacion = Indicacion.crear({
       internacionId: 'intern-1',
       pacienteId: 'pac-1',
@@ -41,6 +41,7 @@ describe('OmitirIndicacionHandler', () => {
     const guardada = await repo.buscarPorId(indicacion.id);
     expect(guardada?.estado).toBe('OMITIDA');
     expect(guardada?.motivoOmision).toBe('Paciente en ayunas por cirugía');
+    expect(guardada?.omitidaPor).toBe('enf-1');
   });
 
   it('falla si la indicación no existe', async () => {

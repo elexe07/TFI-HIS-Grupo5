@@ -214,6 +214,7 @@ Cómo se persiste el modelo de cada módulo: tablas, columnas, claves e índices
 | programada_para         | timestamptz |                                       |
 | estado                  | enum        | `PENDIENTE`, `EJECUTADA`, `OMITIDA`   |
 | motivo_omision          | text        | nullable                              |
+| omitida_por             | uuid        | nullable; usuario que omitió la dosis |
 | created_at / updated_at | timestamptz |                                       |
 
 Unicidad: `(prescripcion_id, programada_para)` para que el evento no duplique indicaciones. Índice `(internacion_id, programada_para)`.
@@ -530,6 +531,7 @@ erDiagram
         timestamptz programada_para
         enum estado
         text motivo_omision
+        uuid omitida_por
     }
     ENF_SIGNOS_VITALES {
         uuid id PK
@@ -999,6 +1001,7 @@ model Indicacion {
   programadaPara DateTime                  @map("programada_para") @db.Timestamptz
   estado         EstadoIndicacion          @default(PENDIENTE)
   motivoOmision  String?                   @map("motivo_omision")
+  omitidaPor     String?                   @map("omitida_por") @db.Uuid
   createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
   administracion AdministracionMedicacion?

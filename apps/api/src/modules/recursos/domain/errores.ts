@@ -66,6 +66,15 @@ export class CantidadInvalida extends ErrorDeValidacion {
   }
 }
 
+export class FechaFueraDeRango extends ErrorDeValidacion {
+  constructor(horas: number) {
+    super(
+      `La fecha no puede ser futura ni tener más de ${horas} horas de antigüedad`,
+      'FECHA_FUERA_DE_RANGO',
+    );
+  }
+}
+
 export class CamaNoEncontrada extends NoEncontrado {
   constructor(id: string) {
     super(`Cama con id '${id}' no encontrada`, 'CAMA_NO_ENCONTRADA');

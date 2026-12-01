@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CasoDeUso, EventBus } from '../../../../building-blocks/application';
-import { EVENT_BUS } from '../../../../building-blocks/application';
+import type { CasoDeUso, Clock, EventBus } from '../../../../building-blocks/application';
+import { CLOCK, EVENT_BUS } from '../../../../building-blocks/application';
 import {
   CamaNoEncontrada,
   InternacionNoEncontrada,
   CAMA_REPOSITORY,
   INTERNACION_REPOSITORY,
+  verificarFechaDeclarada,
   type CamaRepository,
   type InternacionRepository,
 } from '../../domain';
@@ -21,9 +22,15 @@ export class DarDeAltaHandler implements CasoDeUso<DarDeAltaCommand, Internacion
     private readonly camas: CamaRepository,
     @Inject(EVENT_BUS)
     private readonly eventBus: EventBus,
+    @Inject(CLOCK)
+    private readonly reloj: Clock,
   ) {}
 
   async ejecutar(command: DarDeAltaCommand): Promise<InternacionDto> {
+    const ahora = this.reloj.ahora();
+    const egresoEn = command.egresoEn ?? ahora;
+    verificarFechaDeclarada(egresoEn, ahora);
+
     const internacion = await this.internaciones.buscarPorId(command.internacionId);
     if (!internacion) {
       throw new InternacionNoEncontrada(command.internacionId);
@@ -34,7 +41,7 @@ export class DarDeAltaHandler implements CasoDeUso<DarDeAltaCommand, Internacion
       throw new CamaNoEncontrada(internacion.camaId);
     }
 
-    internacion.darDeAlta(command.egresoEn);
+    internacion.darDeAlta(egresoEn);
     cama.marcarEnLimpieza();
 
     await this.internaciones.guardar(internacion);

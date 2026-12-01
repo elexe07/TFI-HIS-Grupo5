@@ -24,6 +24,7 @@ import {
   UsuarioActual,
   type UsuarioAutenticado,
 } from '../../iam/public';
+import { solicitanteDe } from '../../../building-blocks/application';
 import type { AgendaDto } from '../application/agenda.dto';
 import { DefinirAgendaCommand } from '../application/definir-agenda/definir-agenda.command';
 import { DefinirAgendaHandler } from '../application/definir-agenda/definir-agenda.handler';
@@ -53,8 +54,8 @@ export class MedicosController {
   @ApiOperation({ summary: 'Listar médicos del centro de salud' })
   @ApiOkResponse({ description: 'Lista de médicos' })
   @ApiForbiddenResponse({ description: 'PERMISO_FALTANTE' })
-  listar(): Promise<MedicoDto[]> {
-    return this.listarMedicos.ejecutar();
+  listar(@UsuarioActual() usuario: UsuarioAutenticado): Promise<MedicoDto[]> {
+    return this.listarMedicos.ejecutar(solicitanteDe(usuario));
   }
 
   @Post()

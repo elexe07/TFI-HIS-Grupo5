@@ -23,7 +23,7 @@ export class OmitirIndicacionHandler implements CasoDeUso<OmitirIndicacionComman
       throw new IndicacionNoEncontrada(command.indicacionId);
     }
 
-    indicacion.omitir(command.motivo, this.reloj.ahora());
+    indicacion.omitir(command.motivo, this.reloj.ahora(), command.omitidaPor);
     await this.indicacionRepo.guardar(indicacion);
 
     return mapearIndicacionADto(indicacion);

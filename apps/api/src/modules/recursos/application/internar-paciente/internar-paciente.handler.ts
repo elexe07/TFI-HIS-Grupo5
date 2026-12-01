@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CasoDeUso, EventBus } from '../../../../building-blocks/application';
-import { EVENT_BUS } from '../../../../building-blocks/application';
+import type { CasoDeUso, Clock, EventBus } from '../../../../building-blocks/application';
+import { CLOCK, EVENT_BUS } from '../../../../building-blocks/application';
 import {
   CamaNoEncontrada,
   CamaNoLibre,
@@ -9,6 +9,7 @@ import {
   PacienteYaInternado,
   CAMA_REPOSITORY,
   INTERNACION_REPOSITORY,
+  verificarFechaDeclarada,
   type CamaRepository,
   type InternacionRepository,
 } from '../../domain';
@@ -24,9 +25,15 @@ export class InternarPacienteHandler implements CasoDeUso<InternarPacienteComman
     private readonly internaciones: InternacionRepository,
     @Inject(EVENT_BUS)
     private readonly eventBus: EventBus,
+    @Inject(CLOCK)
+    private readonly reloj: Clock,
   ) {}
 
   async ejecutar(command: InternarPacienteCommand): Promise<InternacionDto> {
+    const ahora = this.reloj.ahora();
+    const ingresoEn = command.ingresoEn ?? ahora;
+    verificarFechaDeclarada(ingresoEn, ahora);
+
     const cama = await this.camas.buscarPorId(command.camaId);
     if (!cama) {
       throw new CamaNoEncontrada(command.camaId);
@@ -48,7 +55,7 @@ export class InternarPacienteHandler implements CasoDeUso<InternarPacienteComman
       camaId: command.camaId,
       medicoId: command.medicoId,
       motivo: command.motivo,
-      ingresoEn: command.ingresoEn,
+      ingresoEn,
     });
 
     cama.ocupar();

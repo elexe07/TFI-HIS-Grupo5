@@ -14,6 +14,15 @@ describe('validarEnv', () => {
     expect(() => validarEnv({ JWT_SECRET: 's' })).toThrow(/DATABASE_URL/);
   });
 
+  it('en producción rechaza el JWT_SECRET de ejemplo y acepta uno largo', () => {
+    const produccion = { ...minimo, NODE_ENV: 'production' };
+
+    expect(() => validarEnv({ ...produccion, JWT_SECRET: 'cambiar-este-secreto' })).toThrow(
+      /JWT_SECRET/,
+    );
+    expect(validarEnv({ ...produccion, JWT_SECRET: 'x'.repeat(32) }).JWT_SECRET).toHaveLength(32);
+  });
+
   it('convierte PORT a número', () => {
     expect(validarEnv({ ...minimo, PORT: '4000' }).PORT).toBe(4000);
   });

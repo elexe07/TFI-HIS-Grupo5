@@ -77,7 +77,7 @@ describe('AdministrarMedicacionHandler', () => {
       descripcion: 'Ibuprofeno 400 mg',
       programadaPara: new Date(),
     });
-    indicacion.omitir('Dormido', new Date());
+    indicacion.omitir('Dormido', new Date(), 'enf-1');
     await indicacionRepo.guardar(indicacion);
 
     await expect(

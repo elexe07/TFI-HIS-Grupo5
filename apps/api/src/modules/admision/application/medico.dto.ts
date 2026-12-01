@@ -2,7 +2,8 @@ import type { Medico } from '../domain/medico';
 
 export interface MedicoDto {
   id: string;
-  usuarioId: string;
+  /** Id interno de IAM: no se envía a los pacientes. */
+  usuarioId?: string;
   matricula: string;
   nombre: string;
   apellido: string;

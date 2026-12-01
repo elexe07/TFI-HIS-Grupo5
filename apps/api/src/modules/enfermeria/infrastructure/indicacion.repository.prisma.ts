@@ -21,6 +21,7 @@ export class IndicacionRepositoryPrisma implements IndicacionRepository {
       programadaPara: indicacion.programadaPara,
       estado: indicacion.estado,
       motivoOmision: indicacion.motivoOmision,
+      omitidaPor: indicacion.omitidaPor,
       updatedAt: indicacion.updatedAt,
     };
 
@@ -48,6 +49,7 @@ export class IndicacionRepositoryPrisma implements IndicacionRepository {
         programadaPara: ind.programadaPara,
         estado: ind.estado,
         motivoOmision: ind.motivoOmision,
+        omitidaPor: ind.omitidaPor,
         createdAt: ind.createdAt,
         updatedAt: ind.updatedAt,
       })),
@@ -127,6 +129,7 @@ function aDominio(fila: FilaIndicacion): Indicacion {
     programadaPara: fila.programadaPara,
     estado: fila.estado as EstadoIndicacion,
     motivoOmision: fila.motivoOmision,
+    omitidaPor: fila.omitidaPor,
     createdAt: fila.createdAt,
     updatedAt: fila.updatedAt,
   });

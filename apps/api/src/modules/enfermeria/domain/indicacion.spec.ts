@@ -53,23 +53,26 @@ describe('Indicacion', () => {
     const indicacion = crearIndicacion();
     const omitidaEn = new Date('2026-10-23T10:10:00Z');
 
-    indicacion.omitir('Paciente dormido', omitidaEn);
+    indicacion.omitir('Paciente dormido', omitidaEn, 'enf-1');
 
     expect(indicacion.estado).toBe(ESTADOS_INDICACION.OMITIDA);
     expect(indicacion.motivoOmision).toBe('Paciente dormido');
+    expect(indicacion.omitidaPor).toBe('enf-1');
     expect(indicacion.updatedAt).toEqual(omitidaEn);
   });
 
   it('falla al omitir si no se provee motivo', () => {
     const indicacion = crearIndicacion();
 
-    expect(() => indicacion.omitir('   ', new Date())).toThrow(MotivoOmisionRequerido);
+    expect(() => indicacion.omitir('   ', new Date(), 'enf-1')).toThrow(MotivoOmisionRequerido);
   });
 
   it('falla al omitir si la indicación ya fue ejecutada u omitida', () => {
     const indicacion = crearIndicacion();
-    indicacion.omitir('Paciente rechaza medicación', new Date());
+    indicacion.omitir('Paciente rechaza medicación', new Date(), 'enf-1');
 
-    expect(() => indicacion.omitir('Otro motivo', new Date())).toThrow(IndicacionNoEstaPendiente);
+    expect(() => indicacion.omitir('Otro motivo', new Date(), 'enf-1')).toThrow(
+      IndicacionNoEstaPendiente,
+    );
   });
 });

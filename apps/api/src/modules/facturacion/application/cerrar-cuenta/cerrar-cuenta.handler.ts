@@ -23,7 +23,7 @@ export class CerrarCuentaManualHandler {
     }
 
     const ahora = this.clock.ahora();
-    cuenta.cerrar(ahora);
+    cuenta.cerrarManualmente(ahora);
     await this.cuentaRepo.guardar(cuenta);
 
     return mapearCuentaADetalleDto(cuenta);

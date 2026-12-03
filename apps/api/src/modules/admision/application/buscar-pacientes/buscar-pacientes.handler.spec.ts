@@ -73,7 +73,10 @@ describe('BuscarPacientesHandler (ADM-02)', () => {
     await repo.guardar(propio);
 
     const lista = await handler.ejecutar(
-      new BuscarPacientesQuery({}, { usuarioId: 'usuario-paciente', esPaciente: true }),
+      new BuscarPacientesQuery(
+        {},
+        { usuarioId: 'usuario-paciente', esPaciente: true, esMedico: false },
+      ),
     );
 
     expect(lista.map((p) => p.id)).toEqual([propio.id]);

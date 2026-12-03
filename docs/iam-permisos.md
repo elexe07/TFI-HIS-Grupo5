@@ -10,7 +10,7 @@ Para pedir un permiso nuevo: agregarlo a `PERMISOS`, a la matriz y a esta tabla 
 | `pacientes:registrar`     |       ✔       |        |           |       ✔       |          |
 | `pacientes:leer`          |       ✔       |   ✔    |     ✔     |       ✔       |  propio  |
 | `agenda:definir`          |       ✔       |   ✔    |           |               |          |
-| `turnos:reservar`         |       ✔       |        |           |       ✔       |          |
+| `turnos:reservar`         |       ✔       | propio |           |       ✔       |          |
 | `turnos:cancelar`         |       ✔       |        |           |       ✔       |          |
 | `triaje:registrar`        |               |   ✔    |     ✔     |               |          |
 | `guardia:leer`            |       ✔       |   ✔    |     ✔     |       ✔       |          |
@@ -21,11 +21,11 @@ Para pedir un permiso nuevo: agregarlo a `PERMISOS`, a la matriz y a esta tabla 
 | `enfermeria:leer`         |               |   ✔    |     ✔     |               |          |
 | `camas:leer`              |       ✔       |   ✔    |     ✔     |       ✔       |          |
 | `camas:gestionar`         |       ✔       |        |     ✔     |               |          |
-| `internaciones:gestionar` |       ✔       |   ✔    |           |       ✔       |          |
+| `internaciones:gestionar` |       ✔       | propio |           |               |          |
 | `insumos:gestionar`       |       ✔       |        |     ✔     |               |          |
 | `facturacion:leer`        |       ✔       |        |           |       ✔       |  propio  |
 | `facturacion:gestionar`   |       ✔       |        |           |       ✔       |          |
 | `cobertura:validar`       |       ✔       |        |           |       ✔       |          |
 | `reportes:leer`           |       ✔       |        |           |               |          |
 
-"propio/propia" = el permiso existe pero el caso de uso además verifica que el recurso pertenezca al usuario logueado. El paciente se identifica por el `usuarioId` de su ficha en Admisión (`GET /pacientes/yo`).
+"propio/propia" = el permiso existe pero el caso de uso además verifica que el recurso pertenezca al usuario logueado. El paciente se identifica por el `usuarioId` de su ficha en Admisión (`GET /pacientes/yo`); el médico, por el `usuarioId` de su perfil médico. Un médico solo reserva turnos con su propia agenda e interna pacientes a su nombre.

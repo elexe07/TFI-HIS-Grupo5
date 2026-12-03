@@ -7,6 +7,7 @@ import { useEnfermeriaStore } from '@/modules/enfermeria/enfermeria.store';
 import { useRecursosStore } from '@/modules/recursos/recursos.store';
 import { useFacturacionStore } from '@/modules/facturacion/facturacion.store';
 import { Card, Badge } from '@/shared/components/ui';
+import type { Permiso } from '@/modules/iam/iam.types';
 
 const authStore = useAuthStore();
 const admisionStore = useAdmisionStore();
@@ -44,46 +45,81 @@ const ShieldIcon = {
   template: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
 };
 
+/**
+ * Cada tarjeta declara el permiso que necesita (el mismo que la ruta a la que lleva) y cómo
+ * cargar y contar su dato: solo se muestran y se piden a la API las que el rol puede ver.
+ */
 interface StatItem {
   label: string;
-  value: number;
   icon: { template: string };
   color: string;
   path: string;
+  permiso: Permiso;
+  cargar: () => Promise<unknown>;
+  contar: () => number;
 }
 
-const stats = ref<StatItem[]>([
+const STATS: StatItem[] = [
   {
     label: 'Pacientes Registrados',
-    value: 0,
     icon: UsersIcon,
     color: 'primary',
     path: '/admision',
+    permiso: 'pacientes:leer',
+    cargar: () => admisionStore.cargarPacientes(),
+    contar: () => admisionStore.pacientes.length,
   },
-  { label: 'Turnos Hoy', value: 0, icon: CalendarIcon, color: 'info', path: '/admision/turnos' },
-  { label: 'Camas Ocupadas', value: 0, icon: BedIcon, color: 'warning', path: '/recursos' },
   {
+    label: 'Turnos Hoy',
+    icon: CalendarIcon,
+    color: 'info',
+    path: '/admision/turnos',
+    permiso: 'turnos:reservar',
+    cargar: () =>
+      admisionStore.cargarTurnos({ fechaDesde: new Date().toISOString().split('T')[0] }),
+    contar: () => admisionStore.turnosHoy.length,
+  },
+  {
+    label: 'Camas Ocupadas',
+    icon: BedIcon,
+    color: 'warning',
+    path: '/recursos',
+    permiso: 'camas:leer',
+    cargar: () => recursosStore.cargarMapaCamas(),
+    contar: () => recursosStore.camasOcupadas.length,
+  },
+  {
+    // A un médico el backend le devuelve solo las internaciones a su nombre.
     label: 'Internaciones Activas',
-    value: 0,
     icon: UserPlusIcon,
     color: 'success',
     path: '/recursos/internaciones',
+    permiso: 'internaciones:gestionar',
+    cargar: () => recursosStore.cargarInternaciones({ estado: 'ACTIVA' }),
+    contar: () => recursosStore.internacionesActivas.length,
   },
   {
     label: 'Indicaciones Pendientes',
-    value: 0,
     icon: ClipboardIcon,
     color: 'danger',
     path: '/enfermeria',
+    permiso: 'enfermeria:leer',
+    cargar: async () => enfermeriaStore.setContexto(''),
+    contar: () => enfermeriaStore.indicacionesPendientes.length,
   },
   {
     label: 'Cuentas Abiertas',
-    value: 0,
     icon: DollarSignIcon,
     color: 'primary',
     path: '/facturacion',
+    permiso: 'facturacion:leer',
+    cargar: () => facturacionStore.cargarCuentas(),
+    contar: () => facturacionStore.cuentasAbiertas.length,
   },
-]);
+];
+
+const statsVisibles = computed(() => STATS.filter((stat) => authStore.tienePermiso(stat.permiso)));
+const valores = ref<Record<string, number>>({});
 
 const quickActions = computed(() => {
   const actions: { label: string; icon: { template: string }; path: string }[] = [];
@@ -111,25 +147,17 @@ const quickActions = computed(() => {
 });
 
 async function cargarDashboard() {
-  try {
-    await Promise.all([
-      admisionStore.cargarPacientes(),
-      admisionStore.cargarTurnos({ fechaDesde: new Date().toISOString().split('T')[0] }),
-      recursosStore.cargarMapaCamas(),
-      recursosStore.cargarInternaciones({ estado: 'ACTIVA' }),
-      enfermeriaStore.setContexto(''),
-      facturacionStore.cargarCuentas(),
-    ]);
-
-    if (stats.value[0]) stats.value[0].value = admisionStore.pacientes.length;
-    if (stats.value[1]) stats.value[1].value = admisionStore.turnosHoy.length;
-    if (stats.value[2]) stats.value[2].value = recursosStore.camasOcupadas.length;
-    if (stats.value[3]) stats.value[3].value = recursosStore.internacionesActivas.length;
-    if (stats.value[4]) stats.value[4].value = enfermeriaStore.indicacionesPendientes.length;
-    if (stats.value[5]) stats.value[5].value = facturacionStore.cuentasAbiertas.length;
-  } catch (err) {
-    console.error('Error cargando dashboard:', err);
-  }
+  // allSettled: si falla un dato, las demás tarjetas igual se completan.
+  const resultados = await Promise.allSettled(statsVisibles.value.map((stat) => stat.cargar()));
+  resultados.forEach((resultado, i) => {
+    const stat = statsVisibles.value[i];
+    if (!stat) return;
+    if (resultado.status === 'fulfilled') {
+      valores.value[stat.label] = stat.contar();
+    } else {
+      console.error(`Error cargando "${stat.label}" en el dashboard:`, resultado.reason);
+    }
+  });
 }
 
 function getRolLabel(rol: string): string {
@@ -161,7 +189,7 @@ onMounted(() => {
 
     <div class="stats-grid">
       <Card
-        v-for="stat in stats"
+        v-for="stat in statsVisibles"
         :key="stat.label"
         class="stat-card"
         hoverable
@@ -171,7 +199,7 @@ onMounted(() => {
           <component :is="stat.icon" />
         </div>
         <div class="stat-content">
-          <div class="stat-value">{{ stat.value }}</div>
+          <div class="stat-value">{{ valores[stat.label] ?? 0 }}</div>
           <div class="stat-label">{{ stat.label }}</div>
         </div>
       </Card>

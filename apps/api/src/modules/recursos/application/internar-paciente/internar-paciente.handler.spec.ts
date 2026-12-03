@@ -5,10 +5,16 @@ import {
   CamaNoLibre,
   EstadoCama,
   EstadoInternacion,
+  InternacionAOtroMedico,
+  MedicoNoVinculado,
   PacienteInternado,
   PacienteYaInternado,
 } from '../../domain';
-import { CamaRepositoryEnMemoria, InternacionRepositoryEnMemoria } from '../../testing';
+import {
+  CamaRepositoryEnMemoria,
+  DirectorioDeMedicosEnMemoria,
+  InternacionRepositoryEnMemoria,
+} from '../../testing';
 import { InternarPacienteCommand } from './internar-paciente.command';
 import { InternarPacienteHandler } from './internar-paciente.handler';
 
@@ -16,6 +22,7 @@ describe('InternarPacienteHandler (REC-01)', () => {
   let camas: CamaRepositoryEnMemoria;
   let internaciones: InternacionRepositoryEnMemoria;
   let eventBus: EventBusEnMemoria;
+  let medicos: DirectorioDeMedicosEnMemoria;
   let handler: InternarPacienteHandler;
 
   const camaId = '11111111-1111-1111-1111-111111111111';
@@ -36,7 +43,9 @@ describe('InternarPacienteHandler (REC-01)', () => {
     camas = new CamaRepositoryEnMemoria();
     internaciones = new InternacionRepositoryEnMemoria();
     eventBus = new EventBusEnMemoria();
-    handler = new InternarPacienteHandler(camas, internaciones, eventBus);
+    medicos = new DirectorioDeMedicosEnMemoria();
+    medicos.registrar('usuario-medico', medicoId);
+    handler = new InternarPacienteHandler(camas, internaciones, eventBus, medicos);
 
     await camas.guardar(
       Cama.reconstituir({
@@ -113,5 +122,49 @@ describe('InternarPacienteHandler (REC-01)', () => {
     });
 
     await expect(handler.ejecutar(cmdSegundo)).rejects.toThrow(PacienteYaInternado);
+  });
+
+  describe('cuando quien interna es un médico', () => {
+    const comoMedico = (usuarioId: string) => ({ usuarioId, esPaciente: false, esMedico: true });
+
+    it('debería permitirle internar a su nombre', async () => {
+      const dto = await handler.ejecutar(
+        new InternarPacienteCommand({
+          ...comandoValido(),
+          solicitante: comoMedico('usuario-medico'),
+        }),
+      );
+
+      expect(dto.medicoId).toBe(medicoId);
+    });
+
+    it('debería rechazar internar a nombre de otro médico sin ocupar la cama', async () => {
+      const otroMedicoId = '66666666-6666-6666-6666-666666666666';
+      medicos.registrar('otro-usuario-medico', otroMedicoId);
+
+      await expect(
+        handler.ejecutar(
+          new InternarPacienteCommand({
+            ...comandoValido(),
+            solicitante: comoMedico('otro-usuario-medico'),
+          }),
+        ),
+      ).rejects.toThrow(InternacionAOtroMedico);
+
+      const cama = await camas.buscarPorId(camaId);
+      expect(cama?.estado).toBe(EstadoCama.LIBRE);
+      expect(eventBus.publicados).toHaveLength(0);
+    });
+
+    it('debería rechazar si el usuario médico no tiene perfil médico vinculado', async () => {
+      await expect(
+        handler.ejecutar(
+          new InternarPacienteCommand({
+            ...comandoValido(),
+            solicitante: comoMedico('usuario-sin-perfil'),
+          }),
+        ),
+      ).rejects.toThrow(MedicoNoVinculado);
+    });
   });
 });

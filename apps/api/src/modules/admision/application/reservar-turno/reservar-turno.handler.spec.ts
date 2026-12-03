@@ -1,7 +1,7 @@
 import { RelojFijo } from '../../../../building-blocks/testing';
 import { AgendaMedico } from '../../domain/agenda';
 import { Documento } from '../../domain/documento';
-import { FranjaOcupada, TurnoFueraDeAgenda } from '../../domain/errores';
+import { FranjaOcupada, TurnoDeOtroMedico, TurnoFueraDeAgenda } from '../../domain/errores';
 import { Medico } from '../../domain/medico';
 import { Paciente } from '../../domain/paciente';
 import { EstadoTurno, Sexo, TipoDocumento } from '../../domain/tipos';
@@ -152,5 +152,44 @@ describe('ReservarTurnoHandler (ADM-04)', () => {
         }),
       ),
     ).rejects.toThrow(FranjaOcupada);
+  });
+
+  describe('cuando quien reserva es un médico', () => {
+    const comoMedico = (usuarioId: string) => ({ usuarioId, esPaciente: false, esMedico: true });
+
+    it('debería permitirle dar un turno con su propia agenda', async () => {
+      const res = await handler.ejecutar(
+        new ReservarTurnoCommand({
+          pacienteId,
+          medicoId,
+          inicio: '2026-10-26T10:00:00Z',
+          creadoPor: 'usr-med-1',
+          solicitante: comoMedico('usr-med-1'),
+        }),
+      );
+
+      expect(res.medicoId).toBe(medicoId);
+    });
+
+    it('debería rechazar un turno con la agenda de otro médico', async () => {
+      await expect(
+        handler.ejecutar(
+          new ReservarTurnoCommand({
+            pacienteId,
+            medicoId,
+            inicio: '2026-10-26T10:00:00Z',
+            creadoPor: 'usr-med-2',
+            solicitante: comoMedico('usr-med-2'),
+          }),
+        ),
+      ).rejects.toThrow(TurnoDeOtroMedico);
+      expect(
+        await turnoRepo.buscarSuperpuesto(
+          medicoId,
+          new Date('2026-10-26T10:00:00Z'),
+          new Date('2026-10-26T10:30:00Z'),
+        ),
+      ).toBeNull();
+    });
   });
 });

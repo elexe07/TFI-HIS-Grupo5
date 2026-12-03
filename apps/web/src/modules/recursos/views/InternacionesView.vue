@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRecursosStore } from '@/modules/recursos/recursos.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import {
   Card,
@@ -20,7 +21,15 @@ import type {
 
 const recursosStore = useRecursosStore();
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
+
+/** Un médico solo puede internar a su nombre: ve únicamente su propio perfil (el backend lo exige). */
+const medicosHabilitados = computed(() =>
+  authStore.esMedico
+    ? admisionStore.medicos.filter((m) => m.usuarioId === authStore.usuario?.id)
+    : admisionStore.medicos,
+);
 
 const showModal = ref(false);
 const editingInternacion = ref<Partial<InternacionDTO> | null>(null);
@@ -146,7 +155,7 @@ function abrirModalInternar() {
   editingInternacion.value = {
     pacienteId: '',
     camaId: '',
-    medicoId: '',
+    medicoId: authStore.esMedico ? (medicosHabilitados.value[0]?.id ?? '') : '',
     motivo: '',
     estado: 'ACTIVA',
     ingresoEn: new Date().toISOString(),
@@ -183,8 +192,14 @@ onMounted(() => {
   <div class="internaciones-view">
     <div class="view-header">
       <div>
-        <h2>Gestión de Internaciones</h2>
-        <p class="view-subtitle">Administración de ingresos y altas de pacientes</p>
+        <h2>{{ authStore.esMedico ? 'Mis Internaciones' : 'Gestión de Internaciones' }}</h2>
+        <p class="view-subtitle">
+          {{
+            authStore.esMedico
+              ? 'Pacientes internados a tu nombre: ingresos y altas'
+              : 'Administración de ingresos y altas de pacientes'
+          }}
+        </p>
       </div>
       <Button
         variant="primary"
@@ -192,7 +207,7 @@ onMounted(() => {
         :disabled="
           !recursosStore.camasLibres.length ||
           !admisionStore.pacientes.length ||
-          !admisionStore.medicos.length
+          !medicosHabilitados.length
         "
       >
         <svg
@@ -289,8 +304,9 @@ onMounted(() => {
           <Select
             :model-value="editingInternacion.medicoId"
             @update:model-value="editingInternacion.medicoId = $event ? String($event) : ''"
+            :disabled="authStore.esMedico"
             :options="
-              admisionStore.medicos.map((m) => ({
+              medicosHabilitados.map((m) => ({
                 value: m.id,
                 label: `${m.apellido}, ${m.nombre} (${m.especialidad})`,
               }))

@@ -1,5 +1,6 @@
 export * from './cama';
 export * from './cama.repository';
+export * from './directorio-de-medicos';
 export * from './errores';
 export * from './events/paciente-dado-de-alta';
 export * from './events/paciente-internado';

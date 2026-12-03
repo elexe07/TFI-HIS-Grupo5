@@ -218,6 +218,7 @@ watch(
               <span>Gestionar Turnos</span>
             </router-link>
             <router-link
+              v-if="authStore.tienePermiso('internaciones:gestionar')"
               :to="{ name: 'recursos.internaciones', query: { pacienteId: paciente.id } }"
               class="quick-action-btn"
             >

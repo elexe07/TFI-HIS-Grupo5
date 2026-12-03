@@ -4,19 +4,25 @@ import { EVENT_BUS } from '../../../../building-blocks/application';
 import {
   CamaNoEncontrada,
   CamaNoLibre,
+  DIRECTORIO_DE_MEDICOS,
   EstadoCama,
   Internacion,
+  InternacionAOtroMedico,
   PacienteYaInternado,
   CAMA_REPOSITORY,
   INTERNACION_REPOSITORY,
   type CamaRepository,
+  type DirectorioDeMedicos,
   type InternacionRepository,
 } from '../../domain';
 import { mapearInternacionADto, type InternacionDto } from '../internacion.dto';
+import { medicoDelSolicitante } from '../medico-del-solicitante';
 import type { InternarPacienteCommand } from './internar-paciente.command';
 
+/** REC-01. Internar paciente en una cama libre. Un médico solo puede internar a su nombre. */
 @Injectable()
 export class InternarPacienteHandler implements CasoDeUso<InternarPacienteCommand, InternacionDto> {
+  // eslint-disable-next-line max-params -- inyección de dependencias
   constructor(
     @Inject(CAMA_REPOSITORY)
     private readonly camas: CamaRepository,
@@ -24,9 +30,13 @@ export class InternarPacienteHandler implements CasoDeUso<InternarPacienteComman
     private readonly internaciones: InternacionRepository,
     @Inject(EVENT_BUS)
     private readonly eventBus: EventBus,
+    @Inject(DIRECTORIO_DE_MEDICOS)
+    private readonly medicos: DirectorioDeMedicos,
   ) {}
 
   async ejecutar(command: InternarPacienteCommand): Promise<InternacionDto> {
+    await this.verificarQueElMedicoInternaASuNombre(command);
+
     const cama = await this.camas.buscarPorId(command.camaId);
     if (!cama) {
       throw new CamaNoEncontrada(command.camaId);
@@ -60,5 +70,12 @@ export class InternarPacienteHandler implements CasoDeUso<InternarPacienteComman
     await this.eventBus.publicar(eventos);
 
     return mapearInternacionADto(internacion);
+  }
+
+  private async verificarQueElMedicoInternaASuNombre(
+    command: InternarPacienteCommand,
+  ): Promise<void> {
+    const medicoId = await medicoDelSolicitante(this.medicos, command.solicitante);
+    if (medicoId && medicoId !== command.medicoId) throw new InternacionAOtroMedico();
   }
 }

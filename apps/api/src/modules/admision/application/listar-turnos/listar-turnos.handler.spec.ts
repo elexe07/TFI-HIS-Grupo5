@@ -42,7 +42,7 @@ describe('ListarTurnosHandler', () => {
   });
 
   describe('cuando pide un paciente', () => {
-    const solicitante = { usuarioId: 'usuario-paciente', esPaciente: true };
+    const solicitante = { usuarioId: 'usuario-paciente', esPaciente: true, esMedico: false };
 
     it('solo ve sus turnos, aunque pida los de otro paciente', async () => {
       const propio = Paciente.crear(

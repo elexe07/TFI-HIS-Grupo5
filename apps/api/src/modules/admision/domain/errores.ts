@@ -52,6 +52,13 @@ export class MedicoNoEncontrado extends NoEncontrado {
   }
 }
 
+/** El usuario logueado (rol MEDICO) todavía no tiene un perfil médico vinculado. */
+export class MedicoNoVinculado extends Prohibido {
+  constructor() {
+    super('Tu usuario no tiene un perfil médico asociado', 'MEDICO_NO_VINCULADO');
+  }
+}
+
 export class MedicoYaExiste extends Conflicto {
   constructor(matricula: string) {
     super(`Ya existe un médico con la matrícula ${matricula}`, 'MATRICULA_DUPLICADA');
@@ -130,6 +137,13 @@ export class TurnoNoPerteneceAlPaciente extends Prohibido {
 export class AgendaAjena extends Prohibido {
   constructor() {
     super('Solo podés configurar tu propia agenda médica', 'AGENDA_AJENA');
+  }
+}
+
+/** Un médico intentó dar un turno con la agenda de otro médico. */
+export class TurnoDeOtroMedico extends Prohibido {
+  constructor() {
+    super('Como médico solo podés dar turnos con tu propia agenda', 'TURNO_DE_OTRO_MEDICO');
   }
 }
 

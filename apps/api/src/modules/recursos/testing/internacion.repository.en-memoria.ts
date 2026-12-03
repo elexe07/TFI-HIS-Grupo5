@@ -27,10 +27,13 @@ export class InternacionRepositoryEnMemoria implements InternacionRepository {
     return Promise.resolve(activa ?? null);
   }
 
-  buscarTodas(params?: { estado?: string }): Promise<Internacion[]> {
+  buscarTodas(params?: { estado?: string; medicoId?: string }): Promise<Internacion[]> {
     let list = [...this.internaciones.values()];
     if (params?.estado) {
       list = list.filter((i) => i.estado === params.estado);
+    }
+    if (params?.medicoId) {
+      list = list.filter((i) => i.medicoId === params.medicoId);
     }
     return Promise.resolve(list);
   }

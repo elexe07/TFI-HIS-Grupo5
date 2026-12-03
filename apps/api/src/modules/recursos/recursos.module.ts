@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdmisionModule } from '../admision/public';
 import { CamasController } from './api/camas.controller';
 import { InternacionesController } from './api/internaciones.controller';
 import { InsumosController } from './api/insumos.controller';
@@ -12,6 +13,7 @@ import { ListarInsumosHandler } from './application/listar-insumos/listar-insumo
 import { ObtenerMapaCamasHandler } from './application/obtener-mapa-camas/obtener-mapa-camas.handler';
 import {
   CAMA_REPOSITORY,
+  DIRECTORIO_DE_MEDICOS,
   EVENTOS_PROCESADOS_REPOSITORY,
   HABITACION_REPOSITORY,
   INSUMO_REPOSITORY,
@@ -21,6 +23,7 @@ import { RegistrarInsumoHandler } from './application/registrar-insumo/registrar
 import { RegistrarIngresoInsumoHandler } from './application/registrar-ingreso-insumo/registrar-ingreso-insumo.handler';
 import { RegistrarEgresoInsumoHandler } from './application/registrar-egreso-insumo/registrar-egreso-insumo.handler';
 import { CamaRepositoryPrisma } from './infrastructure/cama.repository.prisma';
+import { DirectorioDeMedicosAdmision } from './infrastructure/directorio-de-medicos.admision';
 import { EventosProcesadosRepositoryPrisma } from './infrastructure/eventos-procesados.repository.prisma';
 import { HabitacionRepositoryPrisma } from './infrastructure/habitacion.repository.prisma';
 import { InsumoRepositoryPrisma } from './infrastructure/insumo.repository.prisma';
@@ -31,6 +34,7 @@ import { InternacionRepositoryPrisma } from './infrastructure/internacion.reposi
  * Fase 6 del ROADMAP.
  */
 @Module({
+  imports: [AdmisionModule],
   controllers: [CamasController, InternacionesController, InsumosController],
   providers: [
     // Casos de uso (Application)
@@ -55,6 +59,7 @@ import { InternacionRepositoryPrisma } from './infrastructure/internacion.reposi
       provide: EVENTOS_PROCESADOS_REPOSITORY,
       useClass: EventosProcesadosRepositoryPrisma,
     },
+    { provide: DIRECTORIO_DE_MEDICOS, useClass: DirectorioDeMedicosAdmision },
   ],
   exports: [
     InternarPacienteHandler,

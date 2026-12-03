@@ -2,12 +2,14 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRecursosStore } from '@/modules/recursos/recursos.store';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { Card, Button, Select, Badge, Modal } from '@/shared/components/ui';
 import type { CamaDTO, EstadoCama, HabitacionDTO } from '@/modules/recursos/recursos.types';
 
 const recursosStore = useRecursosStore();
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 
 const showModal = ref(false);
@@ -108,7 +110,10 @@ async function cargarDatos() {
   try {
     await Promise.all([
       recursosStore.cargarMapaCamas(),
-      recursosStore.cargarInternaciones(),
+      // Listar internaciones requiere internaciones:gestionar (recepción y enfermería no lo tienen).
+      authStore.tienePermiso('internaciones:gestionar')
+        ? recursosStore.cargarInternaciones()
+        : Promise.resolve(),
       admisionStore.cargarPacientes(),
     ]);
   } catch (err) {

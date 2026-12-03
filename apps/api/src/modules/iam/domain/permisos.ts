@@ -57,9 +57,11 @@ export const MATRIZ_PERMISOS: Readonly<Record<NombreRol, readonly Permiso[]>> = 
     P.COBERTURA_VALIDAR,
     P.REPORTES_LEER,
   ],
+  // El médico reserva turnos e interna pacientes solo a su nombre: los casos de uso lo verifican.
   MEDICO: [
     P.PACIENTES_LEER,
     P.AGENDA_DEFINIR,
+    P.TURNOS_RESERVAR,
     P.GUARDIA_LEER,
     P.TRIAJE_REGISTRAR,
     P.HCE_LEER,
@@ -87,7 +89,6 @@ export const MATRIZ_PERMISOS: Readonly<Record<NombreRol, readonly Permiso[]>> = 
     P.TURNOS_CANCELAR,
     P.GUARDIA_LEER,
     P.CAMAS_LEER,
-    P.INTERNACIONES_GESTIONAR,
     P.FACTURACION_LEER,
     P.FACTURACION_GESTIONAR,
     P.COBERTURA_VALIDAR,

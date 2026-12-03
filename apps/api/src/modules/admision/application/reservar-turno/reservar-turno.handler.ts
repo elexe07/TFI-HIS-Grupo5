@@ -7,6 +7,7 @@ import {
   MedicoNoEncontrado,
   PacienteAjeno,
   PacienteNoEncontrado,
+  TurnoDeOtroMedico,
   TurnoFueraDeAgenda,
 } from '../../domain/errores';
 import { MEDICO_REPOSITORY, type MedicoRepository } from '../../domain/medico.repository';
@@ -26,7 +27,10 @@ function calcularFinTurno(command: ReservarTurnoCommand, agenda: AgendaMedico): 
   return new Date(command.inicio.getTime() + duracion * 60 * 1000);
 }
 
-/** ADM-04. Reservar turno: valida agenda del médico y ausencia de superposiciones. */
+/**
+ * ADM-04. Reservar turno: valida agenda del médico y ausencia de superposiciones.
+ * Un médico solo puede dar turnos con su propia agenda.
+ */
 @Injectable()
 export class ReservarTurnoHandler implements CasoDeUso<ReservarTurnoCommand, TurnoDto> {
   // eslint-disable-next-line max-params -- inyección de dependencias
@@ -39,15 +43,8 @@ export class ReservarTurnoHandler implements CasoDeUso<ReservarTurnoCommand, Tur
   ) {}
 
   async ejecutar(command: ReservarTurnoCommand): Promise<TurnoDto> {
-    const paciente = await this.pacientes.buscarPorId(command.pacienteId);
-    if (!paciente) throw new PacienteNoEncontrado(command.pacienteId);
-
-    if (command.solicitante?.esPaciente && paciente.usuarioId !== command.solicitante.usuarioId) {
-      throw new PacienteAjeno();
-    }
-
-    const medico = await this.medicos.buscarPorId(command.medicoId);
-    if (!medico) throw new MedicoNoEncontrado(command.medicoId);
+    await this.verificarPaciente(command);
+    await this.verificarMedico(command);
 
     const agenda = await this.agendas.buscarPorMedicoId(command.medicoId);
     if (!agenda) throw new TurnoFueraDeAgenda();
@@ -75,5 +72,25 @@ export class ReservarTurnoHandler implements CasoDeUso<ReservarTurnoCommand, Tur
 
     await this.turnos.guardar(turno);
     return aTurnoDto(turno);
+  }
+
+  /** El paciente existe y, si quien reserva es un paciente, es él mismo. */
+  private async verificarPaciente(command: ReservarTurnoCommand): Promise<void> {
+    const paciente = await this.pacientes.buscarPorId(command.pacienteId);
+    if (!paciente) throw new PacienteNoEncontrado(command.pacienteId);
+
+    if (command.solicitante?.esPaciente && paciente.usuarioId !== command.solicitante.usuarioId) {
+      throw new PacienteAjeno();
+    }
+  }
+
+  /** El médico existe y, si quien reserva es un médico, el turno es con su propia agenda. */
+  private async verificarMedico(command: ReservarTurnoCommand): Promise<void> {
+    const medico = await this.medicos.buscarPorId(command.medicoId);
+    if (!medico) throw new MedicoNoEncontrado(command.medicoId);
+
+    if (command.solicitante?.esMedico && medico.usuarioId !== command.solicitante.usuarioId) {
+      throw new TurnoDeOtroMedico();
+    }
   }
 }

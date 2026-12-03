@@ -54,7 +54,9 @@ export class TurnosController {
   @ApiCreatedResponse({ description: 'Turno reservado exitosamente' })
   @ApiConflictResponse({ description: 'FRANJA_OCUPADA o TURNO_FUERA_DE_AGENDA' })
   @ApiNotFoundResponse({ description: 'PACIENTE_NO_ENCONTRADO o MEDICO_NO_ENCONTRADO' })
-  @ApiForbiddenResponse({ description: 'PERMISO_FALTANTE: requiere turnos:reservar' })
+  @ApiForbiddenResponse({
+    description: 'PERMISO_FALTANTE (turnos:reservar) o TURNO_DE_OTRO_MEDICO',
+  })
   reservar(
     @UsuarioActual() usuario: UsuarioAutenticado,
     @Body() dto: ReservarTurnoDto,

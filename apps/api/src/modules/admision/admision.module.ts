@@ -11,6 +11,7 @@ import { DefinirAgendaHandler } from './application/definir-agenda/definir-agend
 import { ListarMedicosHandler } from './application/listar-medicos/listar-medicos.handler';
 import { ListarTurnosHandler } from './application/listar-turnos/listar-turnos.handler';
 import { ObtenerAgendaHandler } from './application/obtener-agenda/obtener-agenda.handler';
+import { ObtenerMedicoDelUsuarioHandler } from './application/obtener-medico-del-usuario/obtener-medico-del-usuario.handler';
 import { ObtenerPacienteDelUsuarioHandler } from './application/obtener-paciente-del-usuario/obtener-paciente-del-usuario.handler';
 import { VincularUsuarioHandler } from './application/vincular-usuario/vincular-usuario.handler';
 import { ObtenerColaGuardiaHandler } from './application/obtener-cola-guardia/obtener-cola-guardia.handler';
@@ -48,6 +49,7 @@ import { TurnoRepositoryPrisma } from './infrastructure/turno.repository.prisma'
     BuscarPacientesHandler,
     BuscarPacientePorIdHandler,
     ObtenerPacienteDelUsuarioHandler,
+    ObtenerMedicoDelUsuarioHandler,
     VincularUsuarioHandler,
     RegistrarMedicoHandler,
     ListarMedicosHandler,
@@ -68,8 +70,9 @@ import { TurnoRepositoryPrisma } from './infrastructure/turno.repository.prisma'
     { provide: TRIAJE_REPOSITORY, useClass: TriajeRepositoryPrisma },
   ],
   exports: [
-    // Lo usan otros módulos (vía public/) para resolver "el paciente del usuario logueado".
+    // Lo usan otros módulos (vía public/) para resolver "el paciente/médico del usuario logueado".
     ObtenerPacienteDelUsuarioHandler,
+    ObtenerMedicoDelUsuarioHandler,
     PACIENTE_REPOSITORY,
     MEDICO_REPOSITORY,
     AGENDA_REPOSITORY,

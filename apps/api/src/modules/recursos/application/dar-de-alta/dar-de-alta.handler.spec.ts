@@ -1,5 +1,6 @@
 import { EventBusEnMemoria } from '../../../../building-blocks/testing';
 import {
+  AltaDeInternacionAjena,
   Cama,
   EstadoCama,
   EstadoInternacion,
@@ -8,7 +9,11 @@ import {
   InternacionYaFinalizada,
   PacienteDadoDeAlta,
 } from '../../domain';
-import { CamaRepositoryEnMemoria, InternacionRepositoryEnMemoria } from '../../testing';
+import {
+  CamaRepositoryEnMemoria,
+  DirectorioDeMedicosEnMemoria,
+  InternacionRepositoryEnMemoria,
+} from '../../testing';
 import { DarDeAltaCommand } from './dar-de-alta.command';
 import { DarDeAltaHandler } from './dar-de-alta.handler';
 
@@ -29,7 +34,10 @@ describe('DarDeAltaHandler (REC-02)', () => {
     camas = new CamaRepositoryEnMemoria();
     internaciones = new InternacionRepositoryEnMemoria();
     eventBus = new EventBusEnMemoria();
-    handler = new DarDeAltaHandler(internaciones, camas, eventBus);
+    const medicos = new DirectorioDeMedicosEnMemoria();
+    medicos.registrar('usuario-medico', medicoId);
+    medicos.registrar('otro-usuario-medico', '66666666-6666-6666-6666-666666666666');
+    handler = new DarDeAltaHandler(internaciones, camas, eventBus, medicos);
 
     await camas.guardar(
       Cama.reconstituir({
@@ -86,5 +94,31 @@ describe('DarDeAltaHandler (REC-02)', () => {
         new DarDeAltaCommand({ internacionId, egresoEn: new Date('2026-10-23T11:00:00Z') }),
       ),
     ).rejects.toThrow(InternacionYaFinalizada);
+  });
+
+  describe('cuando quien da el alta es un médico', () => {
+    const comoMedico = (usuarioId: string) => ({ usuarioId, esPaciente: false, esMedico: true });
+
+    it('puede dar de alta una internación a su nombre', async () => {
+      const dto = await handler.ejecutar(
+        new DarDeAltaCommand({ internacionId, solicitante: comoMedico('usuario-medico') }),
+      );
+
+      expect(dto.estado).toBe(EstadoInternacion.ALTA);
+    });
+
+    it('no puede dar de alta la internación de otro médico', async () => {
+      await expect(
+        handler.ejecutar(
+          new DarDeAltaCommand({ internacionId, solicitante: comoMedico('otro-usuario-medico') }),
+        ),
+      ).rejects.toThrow(AltaDeInternacionAjena);
+
+      expect((await internaciones.buscarPorId(internacionId))?.estado).toBe(
+        EstadoInternacion.ACTIVA,
+      );
+      expect((await camas.buscarPorId(camaId))?.estado).toBe(EstadoCama.OCUPADA);
+      expect(eventBus.publicados).toHaveLength(0);
+    });
   });
 });

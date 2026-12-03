@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useAdmisionStore } from '@/modules/admision/admision.store';
+import { useAuthStore } from '@/modules/iam/auth.store';
 import { useToastStore } from '@/shared/stores/toast';
 import { Button, Input, Card, Table, Select, Modal, Badge } from '@/shared/components/ui';
 import type { TableColumn } from '@/shared/components/ui/Table.types';
@@ -12,6 +13,7 @@ import type {
 } from '@/modules/admision/admision.types';
 
 const admisionStore = useAdmisionStore();
+const authStore = useAuthStore();
 const toastStore = useToastStore();
 
 const searchDocumento = ref('');
@@ -85,6 +87,17 @@ const medicosOptions = computed(() =>
   })),
 );
 
+/** Un médico solo puede dar turnos para sí mismo (el backend lo exige). */
+const medicosReservablesOptions = computed(() =>
+  authStore.esMedico
+    ? medicosOptions.value.filter((o) =>
+        admisionStore.medicos.some(
+          (m) => m.id === o.value && m.usuarioId === authStore.usuario?.id,
+        ),
+      )
+    : medicosOptions.value,
+);
+
 const pacientesOptions = computed(() =>
   (admisionStore.pacientes as PacienteDTO[]).map((p) => ({
     value: p.id,
@@ -125,7 +138,7 @@ async function buscarTurnos() {
 
 function abrirModalTurno() {
   formPacienteId.value = admisionStore.pacientes[0]?.id ?? '';
-  formMedicoId.value = admisionStore.medicos[0]?.id ?? '';
+  formMedicoId.value = medicosReservablesOptions.value[0]?.value ?? '';
   formFecha.value = new Date().toISOString().split('T')[0];
   formInicio.value = '09:00';
   formFin.value = '09:30';
@@ -354,7 +367,8 @@ onMounted(async () => {
             <Select
               v-model="formMedicoId"
               label="Profesional Médico"
-              :options="medicosOptions"
+              :options="medicosReservablesOptions"
+              :disabled="authStore.esMedico"
               placeholder="Seleccionar profesional"
               required
             />

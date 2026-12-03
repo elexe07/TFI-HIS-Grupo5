@@ -7,6 +7,7 @@ export interface InternacionRepository {
   buscarPorId(id: Id): Promise<Internacion | null>;
   buscarActivaPorPacienteId(pacienteId: Id): Promise<Internacion | null>;
   buscarActivaPorCamaId(camaId: Id): Promise<Internacion | null>;
-  buscarTodas(params?: { estado?: string }): Promise<Internacion[]>;
+  /** Filtros opcionales: estado y médico responsable. */
+  buscarTodas(params?: { estado?: string; medicoId?: Id }): Promise<Internacion[]>;
   guardar(internacion: Internacion): Promise<void>;
 }

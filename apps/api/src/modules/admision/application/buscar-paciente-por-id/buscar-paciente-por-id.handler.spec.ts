@@ -56,7 +56,11 @@ describe('BuscarPacientePorIdHandler', () => {
 
     await expect(
       handler.ejecutar(
-        new BuscarPacientePorIdQuery(otro.id, { usuarioId: 'usuario-paciente', esPaciente: true }),
+        new BuscarPacientePorIdQuery(otro.id, {
+          usuarioId: 'usuario-paciente',
+          esPaciente: true,
+          esMedico: false,
+        }),
       ),
     ).rejects.toThrow(PacienteAjeno);
   });

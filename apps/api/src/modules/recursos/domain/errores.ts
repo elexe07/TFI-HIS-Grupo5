@@ -1,4 +1,9 @@
-import { Conflicto, ErrorDeValidacion, NoEncontrado } from '../../../building-blocks/domain';
+import {
+  Conflicto,
+  ErrorDeValidacion,
+  NoEncontrado,
+  Prohibido,
+} from '../../../building-blocks/domain';
 
 export class TransicionDeCamaInvalida extends Conflicto {
   constructor(desde: string, hacia: string) {
@@ -21,6 +26,30 @@ export class CamaNoLibre extends Conflicto {
 export class PacienteYaInternado extends Conflicto {
   constructor(pacienteId: string) {
     super(`El paciente '${pacienteId}' ya posee una internación activa`, 'PACIENTE_YA_INTERNADO');
+  }
+}
+
+/** Un médico intentó internar un paciente a nombre de otro médico. */
+export class InternacionAOtroMedico extends Prohibido {
+  constructor() {
+    super('Como médico solo podés internar pacientes a tu nombre', 'INTERNACION_A_OTRO_MEDICO');
+  }
+}
+
+/** El usuario logueado (rol MEDICO) no tiene un perfil médico vinculado en Admisión. */
+export class MedicoNoVinculado extends Prohibido {
+  constructor() {
+    super('Tu usuario no tiene un perfil médico asociado', 'MEDICO_NO_VINCULADO');
+  }
+}
+
+/** Un médico intentó dar de alta una internación que no está a su nombre. */
+export class AltaDeInternacionAjena extends Prohibido {
+  constructor() {
+    super(
+      'Como médico solo podés dar de alta tus propias internaciones',
+      'ALTA_DE_INTERNACION_AJENA',
+    );
   }
 }
 

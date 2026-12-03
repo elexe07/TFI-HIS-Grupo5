@@ -54,9 +54,12 @@ export class InternacionRepositoryPrisma implements InternacionRepository {
     return fila ? aDominio(fila) : null;
   }
 
-  async buscarTodas(params?: { estado?: string }): Promise<Internacion[]> {
+  async buscarTodas(params?: { estado?: string; medicoId?: string }): Promise<Internacion[]> {
     const filas = await this.prisma.internacion.findMany({
-      where: params?.estado ? { estado: params.estado as EstadoInternacion } : undefined,
+      where: {
+        ...(params?.estado ? { estado: params.estado as EstadoInternacion } : {}),
+        ...(params?.medicoId ? { medicoId: params.medicoId } : {}),
+      },
       orderBy: { createdAt: 'desc' },
     });
     return filas.map(aDominio);
